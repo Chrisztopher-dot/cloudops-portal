@@ -349,12 +349,12 @@ class AWSService:
             "applied": not dry_run and len(actions) > 0,
             "actions": actions,
             "message": (
-                f"Dry-Run: {len(actions)} planerad(e) åtgärd(er) redo att appliceras."
+                f"Dry-Run: {len(actions)} planned remediation action(s) ready to apply."
                 if dry_run
                 else (
-                    f"Auto-Remediation slutförd: {len(actions)} resurs(er) åtgärdade."
+                    f"Auto-Remediation completed: {len(actions)} resource(s) remediated."
                     if actions
-                    else "Inga avvikelser kvar att åtgärda."
+                    else "No remaining findings to remediate."
                 )
             ),
         }

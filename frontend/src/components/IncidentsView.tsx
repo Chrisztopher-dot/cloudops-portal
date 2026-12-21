@@ -290,7 +290,7 @@ export const IncidentsView: React.FC = () => {
             <form onSubmit={handleCreateIncident} className="panel-card grid grid-cols-1 gap-3 p-4 text-xs md:grid-cols-3">
               <input
                 required
-                placeholder="Titel på incident..."
+                placeholder="Incident title..."
                 value={newInc.title}
                 onChange={(e) => setNewInc({ ...newInc, title: e.target.value })}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white md:col-span-2"
@@ -300,19 +300,19 @@ export const IncidentsView: React.FC = () => {
                 onChange={(e) => setNewInc({ ...newInc, priority: e.target.value as IncidentPriority })}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
               >
-                <option value="P1">P1 — Kritisk (SLA 1h)</option>
-                <option value="P2">P2 — Hög (SLA 4h)</option>
-                <option value="P3">P3 — Medel (SLA 24h)</option>
-                <option value="P4">P4 — Låg (SLA 72h)</option>
+                <option value="P1">P1 — Critical (SLA 1h)</option>
+                <option value="P2">P2 — High (SLA 4h)</option>
+                <option value="P3">P3 — Medium (SLA 24h)</option>
+                <option value="P4">P4 — Low (SLA 72h)</option>
               </select>
               <input
-                placeholder="Berörd tjänst (t.ex. Core API)"
+                placeholder="Affected service (e.g. Core API)"
                 value={newInc.service}
                 onChange={(e) => setNewInc({ ...newInc, service: e.target.value })}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
               />
               <input
-                placeholder="Ansvarig"
+                placeholder="Assignee"
                 value={newInc.assignee}
                 onChange={(e) => setNewInc({ ...newInc, assignee: e.target.value })}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
@@ -322,14 +322,14 @@ export const IncidentsView: React.FC = () => {
                 onChange={(e) => setNewInc({ ...newInc, status: e.target.value as IncidentStatus })}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
               >
-                <option value="Öppen">Öppen</option>
-                <option value="Pågår">Pågår</option>
-                <option value="Väntar">Väntar</option>
-                <option value="Löst">Löst</option>
+                <option value="Öppen">{t("inc.status.open")}</option>
+                <option value="Pågår">{t("inc.status.inProgress")}</option>
+                <option value="Väntar">{t("inc.status.waiting")}</option>
+                <option value="Löst">{t("inc.status.resolved")}</option>
               </select>
               <textarea
                 rows={2}
-                placeholder="Detaljerad beskrivning & påverkan..."
+                placeholder="Detailed description & impact..."
                 value={newInc.description}
                 onChange={(e) => setNewInc({ ...newInc, description: e.target.value })}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white md:col-span-3"
@@ -340,10 +340,10 @@ export const IncidentsView: React.FC = () => {
                   onClick={() => setShowNewInc(false)}
                   className="rounded-lg border border-slate-700 px-3 py-1.5 text-slate-300"
                 >
-                  Avbryt
+                  {t("common.cancel")}
                 </button>
                 <button type="submit" className="rounded-lg bg-emerald-600 px-4 py-1.5 font-semibold text-white hover:bg-emerald-500">
-                  Skapa ärende
+                  {t("inc.newIncident")}
                 </button>
               </div>
             </form>

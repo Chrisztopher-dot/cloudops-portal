@@ -221,7 +221,7 @@ export const ObservabilityView: React.FC<Props> = ({
       await loadAll();
       addToast(
         active ? "warning" : "success",
-        active ? `Chaos aktiverat: ${mode}` : "Normal drift återställd",
+        active ? `Chaos active: ${mode}` : "Normal operations restored",
         active ? `Injicerad latens: +${chaosLatency} ms` : "Alla endpoints återgår till normalläge."
       );
     } catch (err) {

@@ -271,7 +271,7 @@ async def configure_chaos(
         details=(
             f"Simulering startad: mode={state['mode']}, latency=+{state['latency_ms']}ms. Orsak: {payload.reason}"
             if state["active"]
-            else "Chaos Engineering-simulering avslutad. Normal drift återställd."
+            else "Chaos Engineering simulation cleared. Normal operations restored."
         ),
         severity="CRITICAL" if state["active"] else "INFO",
     )

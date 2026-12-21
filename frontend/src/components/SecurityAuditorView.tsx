@@ -84,13 +84,13 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
       });
       addToast(
         dryRun ? "info" : "success",
-        dryRun ? "Dry-Run slutförd" : "Auto-Remediation tillämpad",
-        `Ny Security Score: ${res.report.score}%`
+        dryRun ? "Dry-Run completed" : "Auto-Remediation applied",
+        `New Security Score: ${res.report.score}%`
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Auto-Remediation misslyckades";
+      const msg = err instanceof Error ? err.message : "Auto-Remediation failed";
       setError(msg);
-      addToast("error", "Auto-Remediation nekad", msg);
+      addToast("error", "Auto-Remediation denied", msg);
     } finally {
       setRemediatingId(null);
     }
