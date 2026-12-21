@@ -47,9 +47,15 @@ interface Props {
   onChaosChange?: (state: ChaosState) => void;
   userRole?: string;
   awsRegion?: string;
+  onRegionChange?: (region: string) => void;
 }
 
-export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, awsRegion = "eu-north-1" }) => {
+export const ObservabilityView: React.FC<Props> = ({
+  onChaosChange,
+  userRole,
+  awsRegion = "eu-north-1",
+  onRegionChange,
+}) => {
   const [host, setHost] = useState<HostMetrics | null>(null);
   const [endpoints, setEndpoints] = useState<MonitoredEndpoint[]>([]);
   const [series, setSeries] = useState<Record<string, string | number>[]>([]);
@@ -230,7 +236,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {error && (
         <div className="flex items-center justify-between gap-3 rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
           <span>{error}</span>
@@ -639,16 +645,31 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
       {/* AWS EC2 & CloudWatch Alarms */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="panel-card p-5 xl:col-span-2">
-          <div className="mb-4 flex items-center justify-between">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <Server className="h-4 w-4 text-sky-400" />
               <h2 className="text-base font-semibold text-white">
                 {t("obs.ec2Title")} ({aws?.region})
               </h2>
             </div>
-            <span className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-300">
-              Källa: {aws?.source === "aws_live" ? "AWS Live (boto3)" : "Mock Fallback"}
-            </span>
+            <div className="flex items-center gap-2">
+              {onRegionChange && (
+                <select
+                  aria-label="AWS Region"
+                  value={awsRegion}
+                  onChange={(e) => onRegionChange(e.target.value)}
+                  className="rounded-md border border-slate-700 bg-slate-950 px-2 py-1 font-mono text-[11px] text-sky-300 focus:border-sky-500 focus:outline-none"
+                >
+                  <option value="eu-north-1">eu-north-1</option>
+                  <option value="eu-west-1">eu-west-1</option>
+                  <option value="eu-central-1">eu-central-1</option>
+                  <option value="us-east-1">us-east-1</option>
+                </select>
+              )}
+              <span className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-300">
+                {aws?.source === "aws_live" ? "AWS Live (boto3)" : "Mock Fallback"}
+              </span>
+            </div>
           </div>
           {/* Mobile EC2 Cards (<md) */}
           <div className="space-y-2.5 md:hidden">

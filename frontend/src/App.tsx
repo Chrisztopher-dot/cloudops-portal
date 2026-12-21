@@ -470,6 +470,17 @@ export default function App() {
                 {health?.redis_connected ? "CONNECTED" : "IN-MEMORY"}
               </span>
             </div>
+            <div className="border-t border-slate-800/80 pt-2">
+              <a
+                href="/metrics"
+                target="_blank"
+                rel="noreferrer"
+                className="flex items-center justify-between text-[10px] font-medium text-slate-400 hover:text-sky-300"
+              >
+                <span>Prometheus /metrics</span>
+                <ExternalLink className="h-3 w-3" />
+              </a>
+            </div>
           </div>
         </div>
         )}
@@ -477,40 +488,36 @@ export default function App() {
 
       {/* Main Workspace */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Glassmorphic Top Header */}
-        <header className="safe-top sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-slate-800/70 bg-[#080d1a]/85 px-3.5 py-3 backdrop-blur-xl sm:px-7 sm:py-3.5">
-          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+        {/* Clean, Airy Top Header */}
+        <header className="safe-top sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-800/70 bg-[#080d1a]/85 px-4 backdrop-blur-xl sm:px-7">
+          <div className="flex min-w-0 items-center gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              aria-label="Öppna meny"
+              aria-label="Open menu"
               className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 text-slate-300 hover:border-sky-500/40 hover:text-white lg:hidden"
             >
               <Menu className="h-4 w-4" />
             </button>
-            <div className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-sky-500/12 text-sky-400 ring-1 ring-sky-500/25 sm:flex">
+            <div className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-sky-500/12 text-sky-400 ring-1 ring-sky-500/25 sm:flex">
               <CurrentIcon className="h-4 w-4" />
             </div>
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h1 className="truncate text-sm font-bold tracking-tight text-white sm:text-base">
-                  {t(currentNav.labelKey)}
-                </h1>
-                {chaos?.active && (
-                  <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-200 animate-pulse">
-                    <Flame className="h-3 w-3" />
-                    CHAOS
-                  </span>
-                )}
-              </div>
-              <p className="hidden text-xs text-slate-400 md:block">{t(currentNav.subtitleKey)}</p>
+            <div className="flex min-w-0 items-center gap-2.5">
+              <h1 className="truncate text-sm font-bold tracking-tight text-white sm:text-base">
+                {t(currentNav.labelKey)}
+              </h1>
+              {chaos?.active && (
+                <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-200 animate-pulse">
+                  <Flame className="h-3 w-3" />
+                  CHAOS
+                </span>
+              )}
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] sm:gap-2">
-            <LanguageSwitcher />
+          <div className="flex shrink-0 items-center gap-2.5 font-mono text-[11px]">
             <button
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 text-slate-300 transition hover:border-sky-500/50 hover:text-white"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-slate-300 transition hover:border-sky-500/50 hover:text-white"
               title={`Command Palette (${isMac ? "⌘K" : "Ctrl+K"})`}
             >
               <Search className="h-3.5 w-3.5 text-sky-400" />
@@ -520,28 +527,12 @@ export default function App() {
               </kbd>
             </button>
 
-            <div className="relative hidden h-9 items-center rounded-lg border border-slate-700/80 bg-slate-900/90 text-sky-300 transition hover:border-sky-500/50 sm:inline-flex">
-              <select
-                aria-label="Välj AWS-region"
-                value={awsRegion}
-                onChange={(e) => {
-                  setAwsRegion(e.target.value);
-                  addToast("info", `AWS Region: ${e.target.value}`, "Hämtar EC2 & CloudWatch-data...");
-                }}
-                className="appearance-none cursor-pointer bg-transparent py-1.5 pl-2.5 pr-7 font-mono text-[11px] font-medium focus:outline-none"
-              >
-                <option value="eu-north-1" className="bg-slate-950 text-sky-300">eu-north-1</option>
-                <option value="eu-west-1" className="bg-slate-950 text-sky-300">eu-west-1</option>
-                <option value="eu-central-1" className="bg-slate-950 text-sky-300">eu-central-1</option>
-                <option value="us-east-1" className="bg-slate-950 text-sky-300">us-east-1</option>
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 opacity-70" />
-            </div>
+            <LanguageSwitcher />
 
             {user && isDemoMode && (
               <div className={`relative inline-flex h-9 items-center rounded-lg border bg-slate-950/90 transition hover:brightness-110 ${ROLE_BADGE[user.role]}`}>
                 <select
-                  aria-label="Växla RBAC-roll"
+                  aria-label="Switch RBAC role"
                   value={user.role}
                   onChange={(e) => switchRole(e.target.value as RoleType)}
                   className="appearance-none cursor-pointer bg-transparent py-1.5 pl-2.5 pr-7 text-[11px] font-semibold uppercase leading-tight focus:outline-none"
@@ -558,15 +549,6 @@ export default function App() {
                 {user.role}
               </span>
             )}
-            <a
-              href="/metrics"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden h-9 items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-slate-300 transition hover:border-sky-500/50 hover:bg-slate-800 hover:text-sky-300 sm:inline-flex"
-            >
-              <span>/metrics</span>
-              <ExternalLink className="h-3 w-3 opacity-70" />
-            </a>
           </div>
         </header>
 
@@ -610,12 +592,23 @@ export default function App() {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-3.5 pt-4 pb-24 sm:px-6 md:p-7">
-          <ExecutiveSummaryBar onNavigate={setActiveModule} refreshSignal={refreshSignal} />
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-24 sm:px-7 md:py-8">
+          <p className="mb-6 text-xs text-slate-400">{t(currentNav.subtitleKey)}</p>
+          {activeModule === "observability" && (
+            <ExecutiveSummaryBar onNavigate={setActiveModule} refreshSignal={refreshSignal} />
+          )}
           <Suspense fallback={<ModuleSkeleton />}>
             <div key={activeModule} className="animate-module-enter">
               {activeModule === "observability" && (
-                <ObservabilityView onChaosChange={setChaos} userRole={user?.role} awsRegion={awsRegion} />
+                <ObservabilityView
+                  onChaosChange={setChaos}
+                  userRole={user?.role}
+                  awsRegion={awsRegion}
+                  onRegionChange={(r) => {
+                    setAwsRegion(r);
+                    addToast("info", `AWS Region: ${r}`, "Fetching EC2 & CloudWatch data...");
+                  }}
+                />
               )}
               {activeModule === "topology" && <TopologyDriftView userRole={user?.role} />}
               {activeModule === "finops" && <FinOpsView />}

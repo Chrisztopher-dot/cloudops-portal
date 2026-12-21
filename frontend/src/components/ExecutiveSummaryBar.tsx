@@ -120,7 +120,7 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
   ];
 
   return (
-    <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="mb-7 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
       {pills.map((p) => {
         const Icon = p.icon;
         return (
