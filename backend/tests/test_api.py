@@ -1,0 +1,188 @@
+import io
+import zipfile
+
+import pytest
+
+from app.services.aws_service import aws_service
+
+
+async def _get_token(client, role: str = "admin") -> str:
+    resp = await client.post("/api/auth/demo-switch", json={"role": role})
+    assert resp.status_code == 200
+    return resp.json()["access_token"]
+
+
+@pytest.mark.asyncio
+async def test_health_correlation_id_and_prometheus_metrics(client):
+    health = await client.get("/api/health")
+    assert health.status_code == 200
+    assert "x-request-id" in health.headers
+    body = health.json()
+    assert body["status"] == "healthy"
+    assert body["mock_aws"] is True
+    assert body["features"]["rbac_jwt"] is True
+
+    metrics = await client.get("/metrics")
+    assert metrics.status_code == 200
+    assert "cloudops_chaos_active" in metrics.text
+
+
+@pytest.mark.asyncio
+async def test_jwt_login_and_rbac_enforcement(client):
+    # Real password login
+    login = await client.post("/api/auth/login", json={"email": "admin@cloudops.se", "password": "cloudops"})
+    assert login.status_code == 200
+    admin_token = login.json()["access_token"]
+    assert login.json()["user"]["role"] == "admin"
+
+    # Viewer cannot trigger Chaos Engineering (403 Forbidden)
+    viewer_token = await _get_token(client, "viewer")
+    forbidden = await client.post(
+        "/api/observability/chaos",
+        headers={"Authorization": f"Bearer {viewer_token}"},
+        json={"active": True, "mode": "latency_spike", "latency_ms": 500},
+    )
+    assert forbidden.status_code == 403
+
+    # Admin can verify /me
+    me = await client.get("/api/auth/me", headers={"Authorization": f"Bearer {admin_token}"})
+    assert me.status_code == 200
+    assert me.json()["email"] == "admin@cloudops.se"
+
+
+@pytest.mark.asyncio
+async def test_observability_host_aws_chaos_and_webhooks(client):
+    sre_token = await _get_token(client, "sre")
+    headers = {"Authorization": f"Bearer {sre_token}"}
+
+    host = await client.get("/api/observability/host-metrics")
+    assert host.status_code == 200
+    assert "cpu_percent" in host.json()
+
+    aws = await client.get("/api/aws/instances")
+    assert aws.status_code == 200
+    assert len(aws.json()["instances"]) >= 3
+
+    chaos_on = await client.post(
+        "/api/observability/chaos",
+        headers=headers,
+        json={"active": True, "mode": "latency_spike", "latency_ms": 900, "reason": "Pytest Chaos"},
+    )
+    assert chaos_on.status_code == 200
+    assert chaos_on.json()["active"] is True
+
+    probe = await client.post("/api/observability/endpoints/probe")
+    assert probe.status_code == 200
+    assert probe.json()["chaos_active"] is True
+
+    test_alert = await client.post("/api/alerts/test", headers=headers)
+    assert test_alert.status_code == 200
+    assert test_alert.json()["sent"] >= 1
+
+    chaos_off = await client.post(
+        "/api/observability/chaos",
+        headers=headers,
+        json={"active": False, "mode": "none", "latency_ms": 0},
+    )
+    assert chaos_off.status_code == 200
+    assert chaos_off.json()["active"] is False
+
+
+@pytest.mark.asyncio
+async def test_finops_topology_drift_and_auto_remediation(client):
+    aws_service.reset_mock_state()
+    admin_token = await _get_token(client, "admin")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    finops = await client.get("/api/finops/overview")
+    assert finops.status_code == 200
+    assert finops.json()["potential_monthly_savings_usd"] > 0
+    assert len(finops.json()["idle_resources"]) >= 3
+
+    topo = await client.get("/api/topology/network")
+    assert topo.status_code == 200
+    assert topo.json()["vpc"]["cidr"] == "10.20.0.0/16"
+
+    drift_before = await client.get("/api/topology/drift")
+    assert drift_before.status_code == 200
+    assert drift_before.json()["total_drifts"] > 0
+
+    # Dry-run remediation does not mutate state
+    dry = await client.post("/api/security/remediate/auto-ssh-open", headers=headers, json={"dry_run": True})
+    assert dry.status_code == 200
+    assert dry.json()["remediation"]["applied"] is False
+    assert len(dry.json()["remediation"]["actions"]) >= 1
+
+    # Apply remediation fixes SSH exposure and reduces drift
+    applied = await client.post("/api/security/remediate/auto-ssh-open", headers=headers, json={"dry_run": False})
+    assert applied.status_code == 200
+    assert applied.json()["remediation"]["applied"] is True
+
+    drift_after = await client.get("/api/topology/drift")
+    assert drift_after.json()["total_drifts"] < drift_before.json()["total_drifts"]
+    aws_service.reset_mock_state()
+
+
+@pytest.mark.asyncio
+async def test_iac_blueprint_generation_and_zip(client):
+    payload = {
+        "project_name": "edge-platform",
+        "environment": "Prod",
+        "aws_region": "eu-north-1",
+        "instance_type": "m6i.large",
+        "vpc_layout": "Multi-AZ",
+        "backup_policy": "Daily",
+        "backup_retention_days": 30,
+        "enable_kms_encryption": True,
+        "enable_waf": True,
+    }
+    resp = await client.post("/api/iac/generate", json=payload)
+    assert resp.status_code == 200
+    data = resp.json()
+    assert set(data["files"].keys()) == {"main.tf", "security.tf", "variables.tf"}
+
+    zip_resp = await client.post("/api/iac/download-zip", json=payload)
+    assert zip_resp.status_code == 200
+    with zipfile.ZipFile(io.BytesIO(zip_resp.content)) as zf:
+        assert {"main.tf", "security.tf", "variables.tf", "README.md"}.issubset(set(zf.namelist()))
+
+
+@pytest.mark.asyncio
+async def test_incidents_sla_postmortems_and_security_audit(client):
+    admin_token = await _get_token(client, "admin")
+    headers = {"Authorization": f"Bearer {admin_token}"}
+
+    create = await client.post(
+        "/api/incidents",
+        json={
+            "title": "API Gateway 502 i eu-north-1",
+            "description": "Testincident för SLA & webhook",
+            "priority": "P1",
+            "status": "Öppen",
+            "service": "Core API",
+            "assignee": "Test SRE",
+        },
+    )
+    assert create.status_code == 201
+    inc = create.json()
+    assert inc["sla_target_minutes"] == 60
+
+    patch = await client.patch(f"/api/incidents/{inc['id']}", json={"status": "Löst"})
+    assert patch.status_code == 200
+    assert patch.json()["resolved_at"] is not None
+
+    audit = await client.get("/api/security/audit?log_scan=true")
+    assert audit.status_code == 200
+
+    toggle = await client.put(
+        "/api/security/checklist/manual-dr-drill",
+        headers=headers,
+        json={"checked": True, "notes": "Verifierad i Q4"},
+    )
+    assert toggle.status_code == 200
+
+    logs = await client.get("/api/audit/logs?limit=25")
+    assert logs.status_code == 200
+    actions = {entry["action"] for entry in logs.json()}
+    assert "SECURITY_SCAN_EXECUTED" in actions
+    assert "COMPLIANCE_CHECK_UPDATED" in actions

@@ -1,0 +1,29 @@
+groups:
+  - name: cloudops_platform_alerts
+    rules:
+      - alert: ChaosSimulationActive
+        expr: cloudops_chaos_active == 1
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Chaos Engineering-simulering är aktiv i CloudOps Portal"
+          description: "Injicerad latens eller simulerad nedtid pågår ({{ $value }})."
+
+      - alert: LowSecurityReadinessScore
+        expr: cloudops_security_readiness_score < 70
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Security & Readiness Score under 70%"
+          description: "Nuvarande säkerhetspoäng är {{ $value }}%. Kontrollera Cloud Security Auditor."
+
+      - alert: ActiveP1Incident
+        expr: cloudops_active_incidents_total{priority="P1"} > 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aktiv P1-incident öppen"
+          description: "Det finns {{ $value }} olöst(a) P1-incident(er) med 60 min SLA."

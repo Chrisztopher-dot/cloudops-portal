@@ -1,0 +1,150 @@
+import React, { useEffect, useState } from "react";
+import { Activity, ArrowUpRight, DollarSign, GitCompare, ShieldCheck, Siren } from "lucide-react";
+import { api } from "../api/client";
+
+type ModuleKey = "observability" | "topology" | "finops" | "iac" | "incidents" | "security" | "audit";
+
+interface SummaryData {
+  endpointsUp: number;
+  endpointsTotal: number;
+  securityScore: number;
+  drifts: number;
+  activeP1P2: number;
+  forecastUsd: number;
+  budgetUsd: number;
+}
+
+interface Props {
+  onNavigate: (mod: ModuleKey) => void;
+  refreshSignal: number;
+}
+
+export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal }) => {
+  const [summary, setSummary] = useState<SummaryData | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    Promise.all([
+      api.getEndpoints(),
+      api.getSecurityAudit(false),
+      api.getDrift(),
+      api.getIncidents(),
+      api.getFinOps(),
+    ])
+      .then(([eps, sec, drift, incs, fin]) => {
+        if (!mounted) return;
+        setSummary({
+          endpointsUp: eps.filter((e) => e.is_up).length,
+          endpointsTotal: eps.length,
+          securityScore: sec.score,
+          drifts: drift.total_drifts,
+          activeP1P2: incs.filter((i) => i.status !== "Löst" && (i.priority === "P1" || i.priority === "P2")).length,
+          forecastUsd: fin.forecast_eom_usd,
+          budgetUsd: fin.monthly_budget_usd,
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      mounted = false;
+    };
+  }, [refreshSignal]);
+
+  if (!summary) return null;
+
+  const allUp = summary.endpointsUp === summary.endpointsTotal;
+
+  const pills = [
+    {
+      key: "observability" as ModuleKey,
+      label: "Endpoints",
+      value: `${summary.endpointsUp}/${summary.endpointsTotal}`,
+      meta: allUp ? "Alla online" : "Driftstörning",
+      accent: allUp ? "text-emerald-300" : "text-rose-300",
+      iconBg: allUp
+        ? "bg-emerald-500/12 text-emerald-400 ring-emerald-500/25"
+        : "bg-rose-500/15 text-rose-400 ring-rose-500/30",
+      icon: Activity,
+    },
+    {
+      key: "security" as ModuleKey,
+      label: "Security Score",
+      value: `${summary.securityScore}%`,
+      meta: summary.securityScore >= 80 ? "Godkänd nivå" : "Åtgärd krävs",
+      accent:
+        summary.securityScore >= 80
+          ? "text-emerald-300"
+          : summary.securityScore >= 60
+          ? "text-amber-300"
+          : "text-rose-300",
+      iconBg:
+        summary.securityScore >= 80
+          ? "bg-emerald-500/12 text-emerald-400 ring-emerald-500/25"
+          : "bg-rose-500/15 text-rose-400 ring-rose-500/30",
+      icon: ShieldCheck,
+    },
+    {
+      key: "topology" as ModuleKey,
+      label: "IaC Drift",
+      value: summary.drifts === 0 ? "In Sync" : `${summary.drifts} drifts`,
+      meta: summary.drifts === 0 ? "Terraform synkad" : "ClickOps avvikelse",
+      accent: summary.drifts === 0 ? "text-emerald-300" : "text-amber-300",
+      iconBg:
+        summary.drifts === 0
+          ? "bg-emerald-500/12 text-emerald-400 ring-emerald-500/25"
+          : "bg-amber-500/15 text-amber-400 ring-amber-500/30",
+      icon: GitCompare,
+    },
+    {
+      key: "incidents" as ModuleKey,
+      label: "Aktiva P1/P2",
+      value: String(summary.activeP1P2),
+      meta: summary.activeP1P2 > 0 ? "Aktiv SLA-klocka" : "Inga kritiska",
+      accent: summary.activeP1P2 > 0 ? "text-rose-300" : "text-emerald-300",
+      iconBg:
+        summary.activeP1P2 > 0
+          ? "bg-rose-500/15 text-rose-400 ring-rose-500/30"
+          : "bg-emerald-500/12 text-emerald-400 ring-emerald-500/25",
+      icon: Siren,
+    },
+    {
+      key: "finops" as ModuleKey,
+      label: "EOM Prognos",
+      value: `$${Math.round(summary.forecastUsd).toLocaleString()}`,
+      meta: `av $${summary.budgetUsd.toLocaleString()} budget`,
+      accent: "text-sky-300",
+      iconBg: "bg-sky-500/12 text-sky-400 ring-sky-500/25",
+      icon: DollarSign,
+    },
+  ];
+
+  return (
+    <div className="mb-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      {pills.map((p) => {
+        const Icon = p.icon;
+        return (
+          <button
+            key={p.key}
+            onClick={() => onNavigate(p.key)}
+            className="group relative flex items-center gap-3 rounded-2xl border border-slate-800/80 bg-[#0b1222]/90 px-3.5 py-3 text-left shadow-md shadow-black/25 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/35 hover:bg-[#0f182d]"
+          >
+            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${p.iconBg}`}>
+              <Icon className="h-4 w-4" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-1">
+                <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                  {p.label}
+                </span>
+                <ArrowUpRight className="h-3 w-3 shrink-0 text-slate-600 transition group-hover:text-sky-400" />
+              </div>
+              <div className={`mt-0.5 font-mono text-base font-bold leading-tight tabular-nums ${p.accent}`}>
+                {p.value}
+              </div>
+              <div className="truncate text-[10px] text-slate-500">{p.meta}</div>
+            </div>
+          </button>
+        );
+      })}
+    </div>
+  );
+};

@@ -1,0 +1,272 @@
+from typing import Any
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.metrics import SECURITY_SCORE_GAUGE
+from app.models import ComplianceCheckOverride
+from app.services.aws_service import aws_service
+
+MANUAL_CHECKLIST_DEFINITIONS = [
+    {
+        "rule_id": "manual-mfa-root",
+        "title": "MFA aktiverat på AWS Root-konto och IAM-administratörer",
+        "category": "IAM & Identity",
+        "severity": "CRITICAL",
+        "description": "Verifiera att hårdvaru-MFA eller TOTP krävs för alla privilegierade konton.",
+        "remediation_cli": "aws iam get-account-summary --query 'SummaryMap.AccountMFAEnabled'",
+        "remediation_tf": "# Konfigurera AWS IAM Identity Center (SSO) med tvingande MFA-policy",
+    },
+    {
+        "rule_id": "manual-dr-drill",
+        "title": "Kvartalsvis Disaster Recovery & Backup Restore-test genomförd",
+        "category": "Resilience & DR",
+        "severity": "MEDIUM",
+        "description": "Säkerställ att PostgreSQL- och EBS-snapshots testats i isolerad återställningsmiljö.",
+        "remediation_cli": "aws backup list-recovery-points-by-backup-vault --backup-vault-name prod-vault",
+        "remediation_tf": "# Använd aws_backup_plan + automatiserad restore-validering via AWS Backup Testing",
+    },
+    {
+        "rule_id": "manual-secrets-rotation",
+        "title": "Automatisk rotation av DB-lösenord och API-nycklar (< 90 dagar)",
+        "category": "Secrets Management",
+        "severity": "HIGH",
+        "description": "Inga hårdkodade hemligheter i Git; använd AWS Secrets Manager eller SSM Parameter Store.",
+        "remediation_cli": "aws secretsmanager list-secrets --query 'SecretList[*].[Name,RotationEnabled]'",
+        "remediation_tf": 'resource "aws_secretsmanager_secret_rotation" "db" {\n  secret_id = aws_secretsmanager_secret.db.id\n  rotation_rules { automatically_after_days = 30 }\n}',
+    },
+    {
+        "rule_id": "manual-siem-alerting",
+        "title": "GuardDuty & Security Hub kopplade till SRE-larmkanal (Slack/PagerDuty)",
+        "category": "Detection & Response",
+        "severity": "MEDIUM",
+        "description": "Kritiska säkerhetsfynd måste routas automatiskt via EventBridge inom 5 minuter.",
+        "remediation_cli": "aws guardduty list-detectors",
+        "remediation_tf": 'resource "aws_guardduty_detector" "main" {\n  enable = true\n}',
+    },
+]
+
+
+async def evaluate_compliance(db: AsyncSession) -> dict[str, Any]:
+    inventory = aws_service.get_security_inventory()
+    instances = inventory["instances"]
+    security_groups = inventory["security_groups"]
+
+    # 1. Port 22 open to 0.0.0.0/0
+    open_ssh_sgs = [
+        sg["group_id"]
+        for sg in security_groups
+        if any(r["port"] == 22 and r["cidr"] in ("0.0.0.0/0", "::/0") for r in sg["ingress"])
+    ]
+
+    # 2. Unencrypted EBS volumes
+    unencrypted_instances = [i["instance_id"] for i in instances if not i.get("ebs_encrypted", True)]
+
+    # 3. Missing Backup tags
+    missing_backup_tags = [i["instance_id"] for i in instances if "Backup" not in i.get("tags", {})]
+
+    # 4. HTTPS enforced
+    https_enforced = bool(inventory.get("https_enforced", True))
+
+    # 5. IMDSv2 enforced
+    imdsv1_instances = [i["instance_id"] for i in instances if not i.get("imdsv2_required", True)]
+
+    # 6. CloudTrail multi-region
+    cloudtrail_ok = bool(inventory.get("cloudtrail_multiregion", False))
+
+    automated_checks = [
+        {
+            "rule_id": "auto-ssh-open",
+            "title": "Port 22 (SSH) ej öppen mot 0.0.0.0/0",
+            "category": "Network Security",
+            "severity": "CRITICAL",
+            "status": "PASS" if not open_ssh_sgs else "FAIL",
+            "affected_resources": open_ssh_sgs,
+            "summary": (
+                "Inga Security Groups tillåter SSH från hela internet."
+                if not open_ssh_sgs
+                else f"Kritisk exponering: {len(open_ssh_sgs)} Security Group(s) har port 22 öppen mot 0.0.0.0/0."
+            ),
+            "remediation_cli": (
+                f"aws ec2 revoke-security-group-ingress --group-id {open_ssh_sgs[0]} "
+                "--protocol tcp --port 22 --cidr 0.0.0.0/0"
+                if open_ssh_sgs
+                else "aws ec2 describe-security-groups --filters Name=ip-permission.to-port,Values=22"
+            ),
+            "remediation_tf": (
+                'resource "aws_security_group_rule" "ssh_admin_only" {\n'
+                '  type              = "ingress"\n'
+                '  from_port         = 22\n'
+                '  to_port           = 22\n'
+                '  protocol          = "tcp"\n'
+                '  cidr_blocks       = [var.admin_vpn_cidr] # Aldrig 0.0.0.0/0\n'
+                '  security_group_id = aws_security_group.edge.id\n'
+                "}"
+            ),
+        },
+        {
+            "rule_id": "auto-ebs-encryption",
+            "title": "Alla EBS-volymer krypterade i vila (KMS / AES-256)",
+            "category": "Data Protection",
+            "severity": "HIGH",
+            "status": "PASS" if not unencrypted_instances else "FAIL",
+            "affected_resources": unencrypted_instances,
+            "summary": (
+                "Samtliga EC2-instanser använder krypterade EBS-volymer."
+                if not unencrypted_instances
+                else f"{len(unencrypted_instances)} instans(er) saknar EBS-kryptering: {', '.join(unencrypted_instances)}."
+            ),
+            "remediation_cli": "aws ec2 enable-ebs-encryption-by-default --region eu-north-1",
+            "remediation_tf": (
+                'resource "aws_ebs_encryption_by_default" "enabled" {\n'
+                "  enabled = true\n"
+                "}\n\n"
+                "root_block_device {\n"
+                "  encrypted  = true\n"
+                "  kms_key_id = aws_kms_key.ebs.arn\n"
+                "}"
+            ),
+        },
+        {
+            "rule_id": "auto-backup-tags",
+            "title": "Obligatoriska Backup-taggar på alla EC2-instanser",
+            "category": "Governance & Continuity",
+            "severity": "MEDIUM",
+            "status": "PASS" if not missing_backup_tags else "FAIL",
+            "affected_resources": missing_backup_tags,
+            "summary": (
+                "Alla instanser har giltig Backup-tagg för AWS Backup."
+                if not missing_backup_tags
+                else f"{len(missing_backup_tags)} instans(er) saknar 'Backup'-tagg: {', '.join(missing_backup_tags)}."
+            ),
+            "remediation_cli": (
+                f"aws ec2 create-tags --resources {' '.join(missing_backup_tags)} "
+                "--tags Key=Backup,Value=daily-14d"
+                if missing_backup_tags
+                else "aws ec2 describe-tags --filters Name=key,Values=Backup"
+            ),
+            "remediation_tf": (
+                'default_tags {\n'
+                '  tags = {\n'
+                '    Backup      = "daily-14d"\n'
+                '    ManagedBy   = "Terraform"\n'
+                '  }\n'
+                "}"
+            ),
+        },
+        {
+            "rule_id": "auto-https-enforced",
+            "title": "HTTPS / TLS 1.2+ och HSTS framtvingat vid edge",
+            "category": "Transport Security",
+            "severity": "HIGH",
+            "status": "PASS" if https_enforced else "FAIL",
+            "affected_resources": [] if https_enforced else ["nginx-edge-proxy"],
+            "summary": "Reverse proxy tvingar TLS 1.2/1.3 med HSTS och 301-omdirigering från HTTP.",
+            "remediation_cli": "curl -I https://portal.example.com | grep -i strict-transport-security",
+            "remediation_tf": (
+                'ssl_protocols TLSv1.2 TLSv1.3;\n'
+                'add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;'
+            ),
+        },
+        {
+            "rule_id": "auto-imdsv2",
+            "title": "EC2 Instance Metadata Service v2 (IMDSv2) påtvingat",
+            "category": "Compute Hardening",
+            "severity": "HIGH",
+            "status": "PASS" if not imdsv1_instances else "WARN",
+            "affected_resources": imdsv1_instances,
+            "summary": (
+                "Alla instanser kräver IMDSv2-sessionstoken (skydd mot SSRF)."
+                if not imdsv1_instances
+                else f"{len(imdsv1_instances)} instans(er) tillåter fortfarande IMDSv1: {', '.join(imdsv1_instances)}."
+            ),
+            "remediation_cli": (
+                f"aws ec2 modify-instance-metadata-options --instance-id {imdsv1_instances[0]} "
+                "--http-tokens required --http-endpoint enabled"
+                if imdsv1_instances
+                else "aws ec2 describe-instances --query 'Reservations[*].Instances[*].[InstanceId,MetadataOptions.HttpTokens]'"
+            ),
+            "remediation_tf": (
+                "metadata_options {\n"
+                '  http_endpoint = "enabled"\n'
+                '  http_tokens   = "required"\n'
+                "}"
+            ),
+        },
+        {
+            "rule_id": "auto-cloudtrail",
+            "title": "Multi-region AWS CloudTrail aktiv med loggvalidering",
+            "category": "Audit & Logging",
+            "severity": "MEDIUM",
+            "status": "PASS" if cloudtrail_ok else "FAIL",
+            "affected_resources": [] if cloudtrail_ok else ["aws-account-trail"],
+            "summary": (
+                "Multi-region CloudTrail är aktiv och integritetsskyddad."
+                if cloudtrail_ok
+                else "Multi-region CloudTrail saknar loggfilsvalidering i denna region."
+            ),
+            "remediation_cli": "aws cloudtrail update-trail --name org-audit-trail --is-multi-region-trail --enable-log-file-validation",
+            "remediation_tf": (
+                'resource "aws_cloudtrail" "org" {\n'
+                '  name                       = "cloudops-audit-trail"\n'
+                "  is_multi_region_trail      = true\n"
+                "  enable_log_file_validation = true\n"
+                "}"
+            ),
+        },
+    ]
+
+    result = await db.execute(select(ComplianceCheckOverride))
+    overrides = {row.rule_id: row for row in result.scalars().all()}
+
+    manual_checks = []
+    for item in MANUAL_CHECKLIST_DEFINITIONS:
+        override = overrides.get(item["rule_id"])
+        checked = override.checked if override else (item["rule_id"] in ("manual-mfa-root", "manual-secrets-rotation"))
+        manual_checks.append(
+            {
+                **item,
+                "checked": checked,
+                "notes": override.notes if override else "",
+            }
+        )
+
+    # Calculate weighted Security & Readiness Score (0-100%)
+    total_points = 0.0
+    earned_points = 0.0
+    weight_map = {"CRITICAL": 20.0, "HIGH": 15.0, "MEDIUM": 10.0}
+
+    for chk in automated_checks:
+        w = weight_map.get(chk["severity"], 10.0)
+        total_points += w
+        if chk["status"] == "PASS":
+            earned_points += w
+        elif chk["status"] == "WARN":
+            earned_points += w * 0.5
+
+    for mchk in manual_checks:
+        w = 8.0
+        total_points += w
+        if mchk["checked"]:
+            earned_points += w
+
+    score = round((earned_points / total_points) * 100) if total_points else 100
+    SECURITY_SCORE_GAUGE.set(score)
+
+    passed_auto = sum(1 for c in automated_checks if c["status"] == "PASS")
+    failed_auto = sum(1 for c in automated_checks if c["status"] == "FAIL")
+    warn_auto = sum(1 for c in automated_checks if c["status"] == "WARN")
+    passed_manual = sum(1 for c in manual_checks if c["checked"])
+
+    return {
+        "source": inventory["source"],
+        "score": score,
+        "summary": {
+            "passed": passed_auto + passed_manual,
+            "failed": failed_auto + (len(manual_checks) - passed_manual),
+            "warnings": warn_auto,
+            "total": len(automated_checks) + len(manual_checks),
+        },
+        "automated_checks": automated_checks,
+        "manual_checks": manual_checks,
+    }

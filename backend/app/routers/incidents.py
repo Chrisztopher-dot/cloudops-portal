@@ -1,0 +1,263 @@
+from datetime import UTC, datetime, timedelta
+
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy import desc, func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.database import get_db
+from app.metrics import ACTIVE_INCIDENTS_GAUGE
+from app.models import Incident, PostMortem
+from app.schemas import (
+    IncidentCreate,
+    IncidentOut,
+    IncidentUpdate,
+    PostMortemCreate,
+    PostMortemOut,
+    PostMortemUpdate,
+)
+from app.services.alerting_service import dispatch_alert
+from app.services.audit_service import record_audit
+
+router = APIRouter(prefix="/api", tags=["Incidents & Post-Mortems"])
+
+SLA_MINUTES_BY_PRIORITY = {
+    "P1": 60,      # 1 timme
+    "P2": 240,     # 4 timmar
+    "P3": 1440,    # 24 timmar
+    "P4": 4320,    # 72 timmar
+}
+
+
+def _enrich_incident(inc: Incident) -> IncidentOut:
+    now = datetime.now(UTC)
+    deadline = inc.sla_deadline
+    if deadline.tzinfo is None:
+        deadline = deadline.replace(tzinfo=UTC)
+    created = inc.created_at
+    if created.tzinfo is None:
+        created = created.replace(tzinfo=UTC)
+
+    ref_time = inc.resolved_at if inc.resolved_at else now
+    if ref_time.tzinfo is None:
+        ref_time = ref_time.replace(tzinfo=UTC)
+
+    remaining_min = int((deadline - ref_time).total_seconds() // 60)
+    elapsed_min = max(0.0, (ref_time - created).total_seconds() / 60.0)
+    progress_pct = min(100.0, round((elapsed_min / max(inc.sla_target_minutes, 1)) * 100.0, 1))
+    breached = remaining_min < 0
+
+    return IncidentOut(
+        id=inc.id,
+        ticket_key=inc.ticket_key,
+        title=inc.title,
+        description=inc.description,
+        priority=inc.priority,
+        status=inc.status,
+        service=inc.service,
+        assignee=inc.assignee,
+        sla_target_minutes=inc.sla_target_minutes,
+        sla_deadline=deadline,
+        sla_remaining_minutes=remaining_min,
+        sla_breached=breached,
+        sla_progress_pct=progress_pct,
+        resolved_at=inc.resolved_at,
+        created_at=created,
+        updated_at=inc.updated_at,
+    )
+
+
+async def _refresh_incident_metrics(db: AsyncSession) -> None:
+    for prio in ("P1", "P2", "P3", "P4"):
+        res = await db.execute(
+            select(func.count(Incident.id)).where(Incident.priority == prio, Incident.status != "Löst")
+        )
+        ACTIVE_INCIDENTS_GAUGE.labels(priority=prio).set(res.scalar_one() or 0)
+
+
+@router.get("/incidents", response_model=list[IncidentOut])
+async def list_incidents(
+    status: str | None = Query(None),
+    priority: str | None = Query(None),
+    search: str | None = Query(None),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = select(Incident).order_by(desc(Incident.created_at))
+    if status and status != "Alla":
+        stmt = stmt.where(Incident.status == status)
+    if priority and priority != "Alla":
+        stmt = stmt.where(Incident.priority == priority)
+    if search:
+        pattern = f"%{search}%"
+        stmt = stmt.where(
+            Incident.title.ilike(pattern)
+            | Incident.ticket_key.ilike(pattern)
+            | Incident.service.ilike(pattern)
+        )
+    res = await db.execute(stmt)
+    return [_enrich_incident(inc) for inc in res.scalars().all()]
+
+
+@router.post("/incidents", response_model=IncidentOut, status_code=201)
+async def create_incident(payload: IncidentCreate, db: AsyncSession = Depends(get_db)):
+    count_res = await db.execute(select(func.count(Incident.id)))
+    seq = (count_res.scalar_one() or 0) + 101
+    ticket_key = f"INC-{seq}"
+
+    now = datetime.now(UTC)
+    sla_minutes = SLA_MINUTES_BY_PRIORITY.get(payload.priority, 1440)
+    inc = Incident(
+        ticket_key=ticket_key,
+        title=payload.title,
+        description=payload.description,
+        priority=payload.priority,
+        status=payload.status,
+        service=payload.service,
+        assignee=payload.assignee,
+        sla_target_minutes=sla_minutes,
+        sla_deadline=now + timedelta(minutes=sla_minutes),
+        resolved_at=now if payload.status == "Löst" else None,
+        created_at=now,
+        updated_at=now,
+    )
+    db.add(inc)
+    await db.commit()
+    await db.refresh(inc)
+    await _refresh_incident_metrics(db)
+
+    await record_audit(
+        db,
+        action="INCIDENT_CREATED",
+        module="Incident Management",
+        target=inc.ticket_key,
+        details=f"Skapade {inc.priority}-ärende '{inc.title}' ({inc.service})",
+        severity="CRITICAL" if inc.priority == "P1" else "WARN" if inc.priority == "P2" else "INFO",
+    )
+    if inc.priority == "P1":
+        await dispatch_alert(
+            db,
+            event_type="P1_INCIDENT",
+            title=f"Ny P1-incident: {inc.ticket_key} — {inc.title}",
+            message=f"Tjänst: {inc.service} | Ansvarig: {inc.assignee} | SLA: 60 min.",
+            severity="CRITICAL",
+        )
+    return _enrich_incident(inc)
+
+
+@router.patch("/incidents/{incident_id}", response_model=IncidentOut)
+async def update_incident(incident_id: int, payload: IncidentUpdate, db: AsyncSession = Depends(get_db)):
+    inc = await db.get(Incident, incident_id)
+    if not inc:
+        raise HTTPException(status_code=404, detail="Incident hittades inte")
+
+    old_status = inc.status
+    data = payload.model_dump(exclude_unset=True)
+    for k, v in data.items():
+        setattr(inc, k, v)
+
+    if "priority" in data:
+        sla_min = SLA_MINUTES_BY_PRIORITY.get(inc.priority, 1440)
+        inc.sla_target_minutes = sla_min
+        base_created = inc.created_at
+        if base_created.tzinfo is None:
+            base_created = base_created.replace(tzinfo=UTC)
+        inc.sla_deadline = base_created + timedelta(minutes=sla_min)
+
+    if "status" in data:
+        if inc.status == "Löst" and inc.resolved_at is None:
+            inc.resolved_at = datetime.now(UTC)
+        elif inc.status != "Löst":
+            inc.resolved_at = None
+
+    inc.updated_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(inc)
+    await _refresh_incident_metrics(db)
+
+    await record_audit(
+        db,
+        action="INCIDENT_UPDATED",
+        module="Incident Management",
+        target=inc.ticket_key,
+        details=f"Uppdaterade {inc.ticket_key}: status {old_status} -> {inc.status}, prio={inc.priority}",
+    )
+    return _enrich_incident(inc)
+
+
+@router.delete("/incidents/{incident_id}", status_code=204)
+async def delete_incident(incident_id: int, db: AsyncSession = Depends(get_db)):
+    inc = await db.get(Incident, incident_id)
+    if not inc:
+        raise HTTPException(status_code=404, detail="Incident hittades inte")
+    key = inc.ticket_key
+    await db.delete(inc)
+    await db.commit()
+    await _refresh_incident_metrics(db)
+    await record_audit(
+        db,
+        action="INCIDENT_DELETED",
+        module="Incident Management",
+        target=key,
+        details=f"Raderade incident {key}",
+        severity="WARN",
+    )
+
+
+# --- Post-mortems & Runbooks ---
+@router.get("/postmortems", response_model=list[PostMortemOut])
+async def list_postmortems(db: AsyncSession = Depends(get_db)):
+    res = await db.execute(select(PostMortem).order_by(desc(PostMortem.updated_at)))
+    return list(res.scalars().all())
+
+
+@router.post("/postmortems", response_model=PostMortemOut, status_code=201)
+async def create_postmortem(payload: PostMortemCreate, db: AsyncSession = Depends(get_db)):
+    pm = PostMortem(**payload.model_dump())
+    db.add(pm)
+    await db.commit()
+    await db.refresh(pm)
+    await record_audit(
+        db,
+        action="POSTMORTEM_CREATED",
+        module="Incident Management",
+        target=pm.title,
+        details=f"Publicerade {pm.doc_type} ({pm.severity})",
+    )
+    return pm
+
+
+@router.patch("/postmortems/{pm_id}", response_model=PostMortemOut)
+async def update_postmortem(pm_id: int, payload: PostMortemUpdate, db: AsyncSession = Depends(get_db)):
+    pm = await db.get(PostMortem, pm_id)
+    if not pm:
+        raise HTTPException(status_code=404, detail="Dokument hittades inte")
+    for k, v in payload.model_dump(exclude_unset=True).items():
+        setattr(pm, k, v)
+    pm.updated_at = datetime.now(UTC)
+    await db.commit()
+    await db.refresh(pm)
+    await record_audit(
+        db,
+        action="POSTMORTEM_UPDATED",
+        module="Incident Management",
+        target=pm.title,
+        details=f"Uppdaterade {pm.doc_type}",
+    )
+    return pm
+
+
+@router.delete("/postmortems/{pm_id}", status_code=204)
+async def delete_postmortem(pm_id: int, db: AsyncSession = Depends(get_db)):
+    pm = await db.get(PostMortem, pm_id)
+    if not pm:
+        raise HTTPException(status_code=404, detail="Dokument hittades inte")
+    title = pm.title
+    await db.delete(pm)
+    await db.commit()
+    await record_audit(
+        db,
+        action="POSTMORTEM_DELETED",
+        module="Incident Management",
+        target=title,
+        details="Tog bort Post-mortem/Runbook-dokument",
+        severity="WARN",
+    )

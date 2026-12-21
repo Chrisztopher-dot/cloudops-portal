@@ -1,0 +1,114 @@
+import uuid
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from prometheus_fastapi_instrumentator import Instrumentator
+
+from app.config import settings
+from app.database import AsyncSessionLocal, init_db
+from app.logging_config import actor_ctx, logger, request_id_ctx
+from app.redis_client import cache_client
+from app.routers import alerts, audit, auth, finops, iac, incidents, observability, realtime, security, topology
+from app.seed import seed_database
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    await init_db()
+    await cache_client.connect()
+    if settings.auto_seed:
+        async with AsyncSessionLocal() as session:
+            await seed_database(session)
+    logger.info("CloudOps Portal API started (env=%s, mock_aws=%s)", settings.environment, settings.mock_aws)
+    yield
+    await cache_client.close()
+
+
+app = FastAPI(
+    title=settings.app_name,
+    version=settings.app_version,
+    description="Enterprise Infrastructure & Platform Control Plane API",
+    lifespan=lifespan,
+)
+
+origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins or ["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.middleware("http")
+async def correlation_and_rate_limit_middleware(request: Request, call_next):
+    req_id = request.headers.get("X-Request-ID") or f"req-{uuid.uuid4().hex[:12]}"
+    req_token = request_id_ctx.set(req_id)
+    actor_token = actor_ctx.set("platform-admin")
+
+    try:
+        if request.url.path.startswith("/api/") and request.url.path != "/api/health":
+            client_ip = request.client.host if request.client else "unknown"
+            allowed, remaining = await cache_client.check_rate_limit(
+                identifier=client_ip,
+                limit=settings.rate_limit_per_minute,
+                window_seconds=60,
+            )
+            if not allowed:
+                return JSONResponse(
+                    status_code=429,
+                    content={"detail": "Rate limit överskriden. Försök igen om en stund."},
+                    headers={"X-Request-ID": req_id},
+                )
+            response = await call_next(request)
+            response.headers["X-RateLimit-Remaining"] = str(remaining)
+            response.headers["X-Request-ID"] = req_id
+            return response
+
+        response = await call_next(request)
+        response.headers["X-Request-ID"] = req_id
+        return response
+    finally:
+        request_id_ctx.reset(req_token)
+        actor_ctx.reset(actor_token)
+
+
+# Expose /metrics for Prometheus
+Instrumentator(
+    should_group_status_codes=False,
+    excluded_handlers=["/metrics"],
+).instrument(app).expose(app, endpoint="/metrics", include_in_schema=True)
+
+app.include_router(auth.router)
+app.include_router(observability.router)
+app.include_router(realtime.router)
+app.include_router(alerts.router)
+app.include_router(finops.router)
+app.include_router(topology.router)
+app.include_router(iac.router)
+app.include_router(incidents.router)
+app.include_router(security.router)
+app.include_router(audit.router)
+
+
+@app.get("/api/health", tags=["Health"])
+async def health_check():
+    return {
+        "status": "healthy",
+        "service": settings.app_name,
+        "version": settings.app_version,
+        "environment": settings.environment,
+        "mock_aws": settings.mock_aws,
+        "redis_connected": cache_client.connected,
+        "features": {
+            "rbac_jwt": True,
+            "websocket_telemetry": True,
+            "finops_cost_explorer": True,
+            "topology_and_drift": True,
+            "auto_remediation": True,
+            "alert_webhooks": True,
+        },
+    }

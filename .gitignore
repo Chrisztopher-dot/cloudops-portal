@@ -1,0 +1,37 @@
+# Environment & Secrets (NEVER commit real .env or credentials)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python & Local Databases
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+*.db
+*.sqlite
+*.sqlite3
+
+# Node / Frontend
+frontend/node_modules/
+frontend/dist/
+*.tsbuildinfo
+
+# Terraform (keep .terraform.lock.hcl and *.example templates)
+terraform/.terraform/
+terraform/*.tfstate
+terraform/*.tfstate.backup
+terraform/*.tfvars
+terraform/environments/*.tfvars
+terraform/backend.tf
+terraform/tfplan
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

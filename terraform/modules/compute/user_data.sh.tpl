@@ -1,0 +1,39 @@
+#!/bin/bash
+set -euxo pipefail
+
+# Install Docker, Docker Compose plugin, Git, and OpenSSL on Amazon Linux 2023
+dnf update -y
+dnf install -y docker git openssl
+
+systemctl enable --now docker
+usermod -aG docker ec2-user
+
+mkdir -p /usr/local/lib/docker/cli-plugins
+curl -SL "https://github.com/docker/compose/releases/download/v2.31.0/docker-compose-linux-x86_64" \
+  -o /usr/local/lib/docker/cli-plugins/docker-compose
+chmod +x /usr/local/lib/docker/cli-plugins/docker-compose
+
+# Clone and bootstrap CloudOps Portal
+mkdir -p /opt/cloudops-portal
+if [ ! -d /opt/cloudops-portal/.git ]; then
+  git clone "${repo_url}" /opt/cloudops-portal || true
+fi
+
+if [ -f /opt/cloudops-portal/docker-compose.prod.yml ]; then
+  cd /opt/cloudops-portal
+  if [ ! -f .env ]; then
+    cp .env.example .env
+    PG_PASS="$(openssl rand -hex 24)"
+    JWT_SEC="$(openssl rand -hex 32)"
+    GRAF_PASS="$(openssl rand -hex 16)"
+
+    sed -i "s|^ENVIRONMENT=.*|ENVIRONMENT=${environment}|" .env
+    sed -i "s|^MOCK_AWS=.*|MOCK_AWS=false|" .env
+    sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$${PG_PASS}|" .env
+    sed -i "s|^DATABASE_URL=.*|DATABASE_URL=postgresql+asyncpg://cloudops:$${PG_PASS}@postgres:5432/cloudops|" .env
+    sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$${JWT_SEC}|" .env
+    sed -i "s|^GRAFANA_PASSWORD=.*|GRAFANA_PASSWORD=$${GRAF_PASS}|" .env
+    chmod 600 .env
+  fi
+  docker compose -f docker-compose.prod.yml up -d --build
+fi
