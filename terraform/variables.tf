@@ -58,6 +58,12 @@ variable "repo_url" {
   default     = "https://github.com/Chrisztopher-dot/cloudops-portal.git"
 }
 
+variable "github_repo" {
+  description = "GitHub repository (owner/name) trusted for keyless OIDC deploys"
+  type        = string
+  default     = "Chrisztopher-dot/cloudops-portal"
+}
+
 variable "monthly_budget_usd" {
   description = "Monthly AWS Budgets cost threshold in USD"
   type        = number

@@ -104,7 +104,12 @@ export const api = {
     apiRequest<{ series: Record<string, string | number>[]; endpoints: string[] }>(
       "/api/observability/timeseries?limit=20"
     ),
-  getAwsInstances: () => apiRequest<AwsOverview>("/api/aws/instances"),
+  getAwsInstances: (region?: string) =>
+    apiRequest<AwsOverview>(`/api/aws/instances${region ? `?region=${encodeURIComponent(region)}` : ""}`),
+  getServicesHealth: () =>
+    apiRequest<{ services: { name: string; status: string; detail: string }[] }>(
+      "/api/observability/services-health"
+    ),
   getChaos: () => apiRequest<ChaosState>("/api/observability/chaos"),
   setChaos: (payload: {
     active: boolean;

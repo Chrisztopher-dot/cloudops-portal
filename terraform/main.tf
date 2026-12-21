@@ -42,3 +42,12 @@ module "monitoring" {
   monthly_budget_usd = var.monthly_budget_usd
   alert_email        = var.alert_email
 }
+
+module "github_oidc" {
+  source           = "./modules/github_oidc"
+  project_name     = var.project_name
+  environment      = var.environment
+  aws_region       = var.aws_region
+  github_repo      = var.github_repo
+  ec2_instance_arn = module.compute.instance_arn
+}

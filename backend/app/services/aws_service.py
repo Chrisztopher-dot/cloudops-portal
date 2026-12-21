@@ -173,18 +173,19 @@ class AWSService:
                 inst["network_in_mbps"] = round(max(1.0, inst["network_in_mbps"] + random.uniform(-6.0, 6.0)), 1)
         return out
 
-    def get_ec2_and_alarms(self) -> dict[str, Any]:
+    def get_ec2_and_alarms(self, region: str | None = None) -> dict[str, Any]:
+        target_region = region or settings.aws_region
         if self._should_use_mock():
             return {
                 "source": "mock",
-                "region": settings.aws_region,
+                "region": target_region,
                 "instances": self._jittered_instances(),
                 "alarms": _mock_cloudwatch_alarms(),
             }
 
         try:
-            ec2 = boto3.client("ec2", region_name=settings.aws_region)
-            cw = boto3.client("cloudwatch", region_name=settings.aws_region)
+            ec2 = boto3.client("ec2", region_name=target_region)
+            cw = boto3.client("cloudwatch", region_name=target_region)
 
             reservations = ec2.describe_instances().get("Reservations", [])
             instances: list[dict[str, Any]] = []
@@ -228,22 +229,24 @@ class AWSService:
             ]
             return {
                 "source": "aws_live",
-                "region": settings.aws_region,
+                "region": target_region,
                 "instances": instances,
                 "alarms": alarms,
             }
         except (NoCredentialsError, BotoCoreError, ClientError):
             return {
                 "source": "mock_fallback",
-                "region": settings.aws_region,
+                "region": target_region,
                 "instances": self._jittered_instances(),
                 "alarms": _mock_cloudwatch_alarms(),
             }
 
-    def get_security_inventory(self) -> dict[str, Any]:
+    def get_security_inventory(self, region: str | None = None) -> dict[str, Any]:
+        target_region = region or settings.aws_region
         if self._should_use_mock():
             return {
                 "source": "mock",
+                "region": target_region,
                 "instances": copy.deepcopy(self._mock_instances),
                 "security_groups": copy.deepcopy(self._mock_sgs),
                 "https_enforced": self._mock_https_enforced,
@@ -252,7 +255,7 @@ class AWSService:
             }
 
         try:
-            ec2 = boto3.client("ec2", region_name=settings.aws_region)
+            ec2 = boto3.client("ec2", region_name=target_region)
             sgs_raw = ec2.describe_security_groups().get("SecurityGroups", [])
             security_groups = []
             for sg in sgs_raw:

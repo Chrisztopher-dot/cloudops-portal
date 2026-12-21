@@ -153,23 +153,33 @@ jobs:
             ${{ env.REGISTRY }}/${{ steps.repo.outputs.name }}/cloudops-frontend:${{ github.sha }}
 
   deploy-ec2:
-    name: Deploy to AWS EC2 (SSH)
+    name: Keyless Deploy to AWS EC2 (OIDC + SSM)
     needs: [docker-build-scan-push]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
-      - name: Deploy via SSH to EC2
+      - name: Configure AWS Credentials via GitHub OIDC (no static keys)
         env:
-          EC2_HOST_CHECK: ${{ secrets.EC2_HOST }}
-        if: env.EC2_HOST_CHECK != ''
-        uses: appleboy/ssh-action@v1.2.0
+          DEPLOY_ROLE_CHECK: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+        if: env.DEPLOY_ROLE_CHECK != ''
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          host: ${{ secrets.EC2_HOST }}
-          username: ${{ secrets.EC2_USER }}
-          key: ${{ secrets.EC2_SSH_KEY }}
-          script: |
-            set -e
-            cd /opt/cloudops-portal
-            git pull origin main
-            docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
-            docker image prune -f
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: eu-north-1
+
+      - name: Deploy via AWS SSM RunShellScript (Zero SSH Ports)
+        env:
+          DEPLOY_ROLE_CHECK: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          TARGET_INSTANCE_ID: ${{ secrets.EC2_INSTANCE_ID }}
+        if: env.DEPLOY_ROLE_CHECK != '' && env.TARGET_INSTANCE_ID != ''
+        run: |
+          aws ssm send-command \
+            --instance-ids "$TARGET_INSTANCE_ID" \
+            --document-name "AWS-RunShellScript" \
+            --comment "CloudOps Portal GitHub Actions keyless deploy (${{ github.sha }})" \
+            --parameters 'commands=["set -e","cd /opt/cloudops-portal","git pull origin main","docker compose -f docker-compose.prod.yml up -d --build --remove-orphans","docker image prune -f"]' \
+            --query 'Command.CommandId' \
+            --output text

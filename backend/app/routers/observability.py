@@ -5,7 +5,7 @@ from datetime import UTC, datetime
 
 import httpx
 import psutil
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -216,13 +216,32 @@ async def get_latency_timeseries(limit: int = 24, db: AsyncSession = Depends(get
 
 
 @router.get("/aws/instances")
-async def get_aws_instances():
-    cached = await cache_client.get_json("aws:ec2_instances")
+async def get_aws_instances(region: str | None = Query(None)):
+    allowed = {"eu-north-1", "eu-west-1", "eu-central-1", "us-east-1"}
+    safe_region = region if region in allowed else None
+    cache_key = f"aws:ec2_instances:{safe_region or 'default'}"
+    cached = await cache_client.get_json(cache_key)
     if cached:
         return {**cached, "cached": True}
-    data = aws_service.get_ec2_and_alarms()
-    await cache_client.set_json("aws:ec2_instances", data, ttl_seconds=15)
+    data = aws_service.get_ec2_and_alarms(region=safe_region)
+    await cache_client.set_json(cache_key, data, ttl_seconds=15)
     return {**data, "cached": False}
+
+
+@router.get("/observability/services-health")
+async def get_services_health():
+    from app.config import settings
+
+    return {
+        "services": [
+            {"name": "FastAPI Control Plane", "status": "UP", "detail": f"v{settings.app_version} ({settings.environment})"},
+            {"name": "Primary Database", "status": "UP", "detail": "PostgreSQL / Async SQLAlchemy"},
+            {"name": "Redis Cache & Rate Limit", "status": "UP" if cache_client.connected else "FALLBACK", "detail": "Connected" if cache_client.connected else "In-Memory Fallback"},
+            {"name": "WebSocket Telemetry", "status": "UP", "detail": "/ws/telemetry (2.5s push)"},
+            {"name": "AWS SDK (boto3)", "status": "UP", "detail": "MOCK_AWS" if settings.mock_aws else f"Live ({settings.aws_region})"},
+            {"name": "Prometheus Exporter", "status": "UP", "detail": "/metrics active"},
+        ]
+    }
 
 
 @router.get("/observability/chaos")

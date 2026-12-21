@@ -152,13 +152,17 @@ Vid varje `push` och `pull_request` mot `main` körs:
 2. **Frontend Build**: `tsc -b && vite build` med code-splitting.
 3. **Terraform Validate**: `terraform init -backend=false` och `terraform validate`.
 4. **Docker Build & Push (GHCR)** *(på `main`)*: Bygger och pushar `cloudops-backend` och `cloudops-frontend` till GitHub Container Registry.
-5. **Deploy till EC2** *(på `main`)*: Drar nya images och startar om produktionsstacken (`docker-compose.prod.yml`) via SSH när `EC2_HOST` och `EC2_SSH_KEY` är konfigurerade som GitHub Secrets.
+5. **Keyless Deploy till EC2 (OIDC + SSM)** *(på `main`)*: Autentiserar utan statiska nycklar via **GitHub OIDC → AWS IAM Role** och kör `aws ssm send-command` på EC2-instansen — helt utan öppen SSH-port.
+
+### Aktivera HTTPS (Let's Encrypt / Certbot)
+När en egen domän pekar mot EC2-instansen aktiveras TLS 1.3 + HSTS med ett kommando:
+```bash
+sudo ./scripts/setup-https.sh portal.dindoman.se din@epost.se
+```
 
 ---
 
 ## Skärmdumpar
-
-> Lägg till dina egna skärmdumpar i `./docs/` för att visa upp portalen direkt i GitHub:
 
 ![Live Observability & AWS Dashboard](./docs/dashboard.png)
 

@@ -141,6 +141,7 @@ export default function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [awsRegion, setAwsRegion] = useState("eu-north-1");
   const [refreshSignal, setRefreshSignal] = useState(0);
   const isMac =
     typeof navigator !== "undefined" && /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent);
@@ -507,6 +508,24 @@ export default function App() {
               </kbd>
             </button>
 
+            <div className="relative hidden h-9 items-center rounded-lg border border-slate-700/80 bg-slate-900/90 text-sky-300 transition hover:border-sky-500/50 sm:inline-flex">
+              <select
+                aria-label="Välj AWS-region"
+                value={awsRegion}
+                onChange={(e) => {
+                  setAwsRegion(e.target.value);
+                  addToast("info", `AWS Region: ${e.target.value}`, "Hämtar EC2 & CloudWatch-data...");
+                }}
+                className="appearance-none cursor-pointer bg-transparent py-1.5 pl-2.5 pr-7 font-mono text-[11px] font-medium focus:outline-none"
+              >
+                <option value="eu-north-1" className="bg-slate-950 text-sky-300">eu-north-1</option>
+                <option value="eu-west-1" className="bg-slate-950 text-sky-300">eu-west-1</option>
+                <option value="eu-central-1" className="bg-slate-950 text-sky-300">eu-central-1</option>
+                <option value="us-east-1" className="bg-slate-950 text-sky-300">us-east-1</option>
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 opacity-70" />
+            </div>
+
             {user && isDemoMode && (
               <div className={`relative inline-flex h-9 items-center rounded-lg border bg-slate-950/90 transition hover:brightness-110 ${ROLE_BADGE[user.role]}`}>
                 <select
@@ -584,7 +603,7 @@ export default function App() {
           <Suspense fallback={<ModuleSkeleton />}>
             <div key={activeModule} className="animate-module-enter">
               {activeModule === "observability" && (
-                <ObservabilityView onChaosChange={setChaos} userRole={user?.role} />
+                <ObservabilityView onChaosChange={setChaos} userRole={user?.role} awsRegion={awsRegion} />
               )}
               {activeModule === "topology" && <TopologyDriftView userRole={user?.role} />}
               {activeModule === "finops" && <FinOpsView />}

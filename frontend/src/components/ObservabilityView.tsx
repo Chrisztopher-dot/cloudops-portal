@@ -45,14 +45,16 @@ function formatUptime(seconds: number): string {
 interface Props {
   onChaosChange?: (state: ChaosState) => void;
   userRole?: string;
+  awsRegion?: string;
 }
 
-export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole }) => {
+export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, awsRegion = "eu-north-1" }) => {
   const [host, setHost] = useState<HostMetrics | null>(null);
   const [endpoints, setEndpoints] = useState<MonitoredEndpoint[]>([]);
   const [series, setSeries] = useState<Record<string, string | number>[]>([]);
   const [seriesKeys, setSeriesKeys] = useState<string[]>([]);
   const [aws, setAws] = useState<AwsOverview | null>(null);
+  const [servicesHealth, setServicesHealth] = useState<{ name: string; status: string; detail: string }[]>([]);
   const [chaos, setChaos] = useState<ChaosState | null>(null);
   const [webhooks, setWebhooks] = useState<AlertWebhook[]>([]);
   const [wsConnected, setWsConnected] = useState(false);
@@ -81,13 +83,14 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole }) 
   const loadAll = useCallback(async () => {
     try {
       setError(null);
-      const [h, eps, ts, awsData, ch, whs] = await Promise.all([
+      const [h, eps, ts, awsData, ch, whs, svcHealth] = await Promise.all([
         api.getHostMetrics(),
         api.getEndpoints(),
         api.getTimeseries(),
-        api.getAwsInstances(),
+        api.getAwsInstances(awsRegion),
         api.getChaos(),
         api.getWebhooks(),
+        api.getServicesHealth(),
       ]);
       setHost(h);
       setCpuHistory((prev) => [...prev.slice(-15), h.cpu_percent]);
@@ -98,13 +101,14 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole }) 
       setAws(awsData);
       setChaos(ch);
       setWebhooks(whs);
+      setServicesHealth(svcHealth.services);
       onChaosChange?.(ch);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Kunde inte hämta telemetridata");
     } finally {
       setLoading(false);
     }
-  }, [onChaosChange]);
+  }, [onChaosChange, awsRegion]);
 
   useEffect(() => {
     loadAll();
@@ -793,6 +797,36 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole }) 
           </div>
         </div>
       </div>
+
+      {/* Platform & Container Service Health Strip */}
+      {servicesHealth.length > 0 && (
+        <div className="panel-card p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <span className="section-kicker">Platform & Service Health</span>
+            <span className="font-mono text-[10px] text-emerald-400">
+              {servicesHealth.filter((s) => s.status === "UP").length}/{servicesHealth.length} ACTIVE
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-6">
+            {servicesHealth.map((svc) => (
+              <div
+                key={svc.name}
+                className="rounded-xl border border-slate-800/80 bg-slate-900/55 px-3 py-2 text-xs"
+              >
+                <div className="flex items-center gap-1.5 font-medium text-white">
+                  <span
+                    className={`h-2 w-2 shrink-0 rounded-full ${
+                      svc.status === "UP" ? "bg-emerald-400" : "bg-amber-400"
+                    }`}
+                  />
+                  <span className="truncate text-[11px]">{svc.name}</span>
+                </div>
+                <div className="mt-0.5 truncate font-mono text-[10px] text-slate-400">{svc.detail}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Alerting Webhooks (Slack / Teams / PagerDuty) */}
       <div className="panel-card p-5">

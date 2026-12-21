@@ -27,3 +27,8 @@ output "portal_url" {
   description = "HTTP URL to access CloudOps Portal"
   value       = "http://${module.compute.public_ip}"
 }
+
+output "github_deploy_role_arn" {
+  description = "Keyless IAM Role ARN for GitHub Actions OIDC -> AWS SSM deploy"
+  value       = module.github_oidc.deploy_role_arn
+}
