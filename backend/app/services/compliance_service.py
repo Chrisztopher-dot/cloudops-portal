@@ -10,37 +10,37 @@ from app.services.aws_service import aws_service
 MANUAL_CHECKLIST_DEFINITIONS = [
     {
         "rule_id": "manual-mfa-root",
-        "title": "MFA aktiverat på AWS Root-konto och IAM-administratörer",
+        "title": "MFA enabled on AWS Root account and IAM administrators",
         "category": "IAM & Identity",
         "severity": "CRITICAL",
-        "description": "Verifiera att hårdvaru-MFA eller TOTP krävs för alla privilegierade konton.",
+        "description": "Verify that hardware MFA or TOTP is enforced for all privileged accounts.",
         "remediation_cli": "aws iam get-account-summary --query 'SummaryMap.AccountMFAEnabled'",
-        "remediation_tf": "# Konfigurera AWS IAM Identity Center (SSO) med tvingande MFA-policy",
+        "remediation_tf": "# Configure AWS IAM Identity Center (SSO) with mandatory MFA policy",
     },
     {
         "rule_id": "manual-dr-drill",
-        "title": "Kvartalsvis Disaster Recovery & Backup Restore-test genomförd",
+        "title": "Quarterly Disaster Recovery & Backup Restore drill completed",
         "category": "Resilience & DR",
         "severity": "MEDIUM",
-        "description": "Säkerställ att PostgreSQL- och EBS-snapshots testats i isolerad återställningsmiljö.",
+        "description": "Ensure PostgreSQL and EBS snapshots have been restore-tested in an isolated environment.",
         "remediation_cli": "aws backup list-recovery-points-by-backup-vault --backup-vault-name prod-vault",
-        "remediation_tf": "# Använd aws_backup_plan + automatiserad restore-validering via AWS Backup Testing",
+        "remediation_tf": "# Use aws_backup_plan + automated restore validation via AWS Backup Testing",
     },
     {
         "rule_id": "manual-secrets-rotation",
-        "title": "Automatisk rotation av DB-lösenord och API-nycklar (< 90 dagar)",
+        "title": "Automated rotation of DB credentials and API keys (< 90 days)",
         "category": "Secrets Management",
         "severity": "HIGH",
-        "description": "Inga hårdkodade hemligheter i Git; använd AWS Secrets Manager eller SSM Parameter Store.",
+        "description": "Zero hardcoded secrets in Git; use AWS Secrets Manager or SSM Parameter Store.",
         "remediation_cli": "aws secretsmanager list-secrets --query 'SecretList[*].[Name,RotationEnabled]'",
         "remediation_tf": 'resource "aws_secretsmanager_secret_rotation" "db" {\n  secret_id = aws_secretsmanager_secret.db.id\n  rotation_rules { automatically_after_days = 30 }\n}',
     },
     {
         "rule_id": "manual-siem-alerting",
-        "title": "GuardDuty & Security Hub kopplade till SRE-larmkanal (Slack/PagerDuty)",
+        "title": "GuardDuty & Security Hub connected to SRE alert channel (Slack/PagerDuty)",
         "category": "Detection & Response",
         "severity": "MEDIUM",
-        "description": "Kritiska säkerhetsfynd måste routas automatiskt via EventBridge inom 5 minuter.",
+        "description": "Critical security findings must be routed automatically via EventBridge within 5 minutes.",
         "remediation_cli": "aws guardduty list-detectors",
         "remediation_tf": 'resource "aws_guardduty_detector" "main" {\n  enable = true\n}',
     },
@@ -77,15 +77,15 @@ async def evaluate_compliance(db: AsyncSession) -> dict[str, Any]:
     automated_checks = [
         {
             "rule_id": "auto-ssh-open",
-            "title": "Port 22 (SSH) ej öppen mot 0.0.0.0/0",
+            "title": "Port 22 (SSH) restricted — never open to 0.0.0.0/0",
             "category": "Network Security",
             "severity": "CRITICAL",
             "status": "PASS" if not open_ssh_sgs else "FAIL",
             "affected_resources": open_ssh_sgs,
             "summary": (
-                "Inga Security Groups tillåter SSH från hela internet."
+                "No Security Groups permit SSH access from the public internet."
                 if not open_ssh_sgs
-                else f"Kritisk exponering: {len(open_ssh_sgs)} Security Group(s) har port 22 öppen mot 0.0.0.0/0."
+                else f"Critical exposure: {len(open_ssh_sgs)} Security Group(s) allow port 22 from 0.0.0.0/0."
             ),
             "remediation_cli": (
                 f"aws ec2 revoke-security-group-ingress --group-id {open_ssh_sgs[0]} "
@@ -99,22 +99,22 @@ async def evaluate_compliance(db: AsyncSession) -> dict[str, Any]:
                 '  from_port         = 22\n'
                 '  to_port           = 22\n'
                 '  protocol          = "tcp"\n'
-                '  cidr_blocks       = [var.admin_vpn_cidr] # Aldrig 0.0.0.0/0\n'
+                '  cidr_blocks       = [var.admin_vpn_cidr] # Never 0.0.0.0/0\n'
                 '  security_group_id = aws_security_group.edge.id\n'
                 "}"
             ),
         },
         {
             "rule_id": "auto-ebs-encryption",
-            "title": "Alla EBS-volymer krypterade i vila (KMS / AES-256)",
+            "title": "All EBS volumes encrypted at rest (KMS / AES-256)",
             "category": "Data Protection",
             "severity": "HIGH",
             "status": "PASS" if not unencrypted_instances else "FAIL",
             "affected_resources": unencrypted_instances,
             "summary": (
-                "Samtliga EC2-instanser använder krypterade EBS-volymer."
+                "All EC2 instances use encrypted EBS volumes."
                 if not unencrypted_instances
-                else f"{len(unencrypted_instances)} instans(er) saknar EBS-kryptering: {', '.join(unencrypted_instances)}."
+                else f"{len(unencrypted_instances)} instance(s) lack EBS encryption: {', '.join(unencrypted_instances)}."
             ),
             "remediation_cli": "aws ec2 enable-ebs-encryption-by-default --region eu-north-1",
             "remediation_tf": (
@@ -129,15 +129,15 @@ async def evaluate_compliance(db: AsyncSession) -> dict[str, Any]:
         },
         {
             "rule_id": "auto-backup-tags",
-            "title": "Obligatoriska Backup-taggar på alla EC2-instanser",
+            "title": "Mandatory Backup tags applied to all EC2 instances",
             "category": "Governance & Continuity",
             "severity": "MEDIUM",
             "status": "PASS" if not missing_backup_tags else "FAIL",
             "affected_resources": missing_backup_tags,
             "summary": (
-                "Alla instanser har giltig Backup-tagg för AWS Backup."
+                "All instances carry a valid Backup tag for AWS Backup."
                 if not missing_backup_tags
-                else f"{len(missing_backup_tags)} instans(er) saknar 'Backup'-tagg: {', '.join(missing_backup_tags)}."
+                else f"{len(missing_backup_tags)} instance(s) missing 'Backup' tag: {', '.join(missing_backup_tags)}."
             ),
             "remediation_cli": (
                 f"aws ec2 create-tags --resources {' '.join(missing_backup_tags)} "
@@ -156,12 +156,12 @@ async def evaluate_compliance(db: AsyncSession) -> dict[str, Any]:
         },
         {
             "rule_id": "auto-https-enforced",
-            "title": "HTTPS / TLS 1.2+ och HSTS framtvingat vid edge",
+            "title": "HTTPS / TLS 1.2+ and HSTS enforced at the edge",
             "category": "Transport Security",
             "severity": "HIGH",
             "status": "PASS" if https_enforced else "FAIL",
             "affected_resources": [] if https_enforced else ["nginx-edge-proxy"],
-            "summary": "Reverse proxy tvingar TLS 1.2/1.3 med HSTS och 301-omdirigering från HTTP.",
+            "summary": "Reverse proxy enforces TLS 1.2/1.3 with HSTS and 301 redirect from HTTP.",
             "remediation_cli": "curl -I https://portal.example.com | grep -i strict-transport-security",
             "remediation_tf": (
                 'ssl_protocols TLSv1.2 TLSv1.3;\n'
@@ -170,15 +170,15 @@ async def evaluate_compliance(db: AsyncSession) -> dict[str, Any]:
         },
         {
             "rule_id": "auto-imdsv2",
-            "title": "EC2 Instance Metadata Service v2 (IMDSv2) påtvingat",
+            "title": "EC2 Instance Metadata Service v2 (IMDSv2) enforced",
             "category": "Compute Hardening",
             "severity": "HIGH",
             "status": "PASS" if not imdsv1_instances else "WARN",
             "affected_resources": imdsv1_instances,
             "summary": (
-                "Alla instanser kräver IMDSv2-sessionstoken (skydd mot SSRF)."
+                "All instances require IMDSv2 session tokens (SSRF protection)."
                 if not imdsv1_instances
-                else f"{len(imdsv1_instances)} instans(er) tillåter fortfarande IMDSv1: {', '.join(imdsv1_instances)}."
+                else f"{len(imdsv1_instances)} instance(s) still allow IMDSv1: {', '.join(imdsv1_instances)}."
             ),
             "remediation_cli": (
                 f"aws ec2 modify-instance-metadata-options --instance-id {imdsv1_instances[0]} "
@@ -195,15 +195,15 @@ async def evaluate_compliance(db: AsyncSession) -> dict[str, Any]:
         },
         {
             "rule_id": "auto-cloudtrail",
-            "title": "Multi-region AWS CloudTrail aktiv med loggvalidering",
+            "title": "Multi-region AWS CloudTrail active with log validation",
             "category": "Audit & Logging",
             "severity": "MEDIUM",
             "status": "PASS" if cloudtrail_ok else "FAIL",
             "affected_resources": [] if cloudtrail_ok else ["aws-account-trail"],
             "summary": (
-                "Multi-region CloudTrail är aktiv och integritetsskyddad."
+                "Multi-region CloudTrail is enabled with log file integrity validation."
                 if cloudtrail_ok
-                else "Multi-region CloudTrail saknar loggfilsvalidering i denna region."
+                else "Multi-region CloudTrail is missing log file validation in this region."
             ),
             "remediation_cli": "aws cloudtrail update-trail --name org-audit-trail --is-multi-region-trail --enable-log-file-validation",
             "remediation_tf": (

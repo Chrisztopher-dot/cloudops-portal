@@ -562,7 +562,7 @@ export const ObservabilityView: React.FC<Props> = ({
                 <button
                   onClick={() => handleDeleteEndpoint(ep.id)}
                   className="rounded p-1.5 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
-                  title="Ta bort"
+                  title={t("obs.remove")}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -627,7 +627,7 @@ export const ObservabilityView: React.FC<Props> = ({
                     <button
                       onClick={() => handleDeleteEndpoint(ep.id)}
                       className="rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
-                      title="Ta bort"
+                      title={t("obs.remove")}
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
@@ -699,7 +699,7 @@ export const ObservabilityView: React.FC<Props> = ({
                       inst.ebs_encrypted ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/20 text-rose-300"
                     }`}
                   >
-                    {inst.ebs_encrypted ? "EBS KMS" : "Ej krypterad"}
+                    {inst.ebs_encrypted ? "EBS KMS" : t("obs.unencrypted")}
                   </span>
                   <span
                     className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
@@ -760,7 +760,7 @@ export const ObservabilityView: React.FC<Props> = ({
                               : "bg-rose-500/20 text-rose-300"
                           }`}
                         >
-                          {inst.ebs_encrypted ? "EBS KMS" : "Ej krypterad"}
+                          {inst.ebs_encrypted ? "EBS KMS" : t("obs.unencrypted")}
                         </span>
                         <span
                           className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
@@ -893,9 +893,9 @@ export const ObservabilityView: React.FC<Props> = ({
       </div>
       <ConfirmModal
         open={confirmOutage}
-        title="Simulera driftstörning (HTTP 503)?"
-        message="Detta aktiverar Chaos Engineering i driftstörningsläge, triggar Prometheus-larm och skickar notifieringar till aktiva webhooks."
-        confirmLabel="Aktivera HTTP 503-simulering"
+        title={`${t("obs.triggerOutage")}?`}
+        message={t("obs.chaosDesc")}
+        confirmLabel={t("obs.triggerOutage")}
         danger
         onCancel={() => setConfirmOutage(false)}
         onConfirm={() => {

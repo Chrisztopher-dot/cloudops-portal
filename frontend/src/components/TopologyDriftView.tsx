@@ -151,7 +151,7 @@ export const TopologyDriftView: React.FC<Props> = ({ userRole }) => {
             {/* Security Groups Layer */}
             <div>
               <div className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-                Security Groups (Ingress-filter)
+                {t("topo.sgIngress")}
               </div>
               <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
                 {topology.security_groups.map((sg) => (

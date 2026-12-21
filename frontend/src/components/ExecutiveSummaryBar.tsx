@@ -120,21 +120,21 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
   ];
 
   return (
-    <div className="mb-7 grid grid-cols-2 gap-3.5 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="mb-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-5">
       {pills.map((p) => {
         const Icon = p.icon;
         return (
           <button
             key={p.key}
             onClick={() => onNavigate(p.key)}
-            className="group relative flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4 py-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/30 hover:bg-white/[0.045]"
+            className="group relative flex items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-3 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/30 hover:bg-white/[0.045] sm:gap-3 sm:px-4 sm:py-3.5"
           >
-            <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${p.iconBg}`}>
+            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-1 sm:h-9 sm:w-9 ${p.iconBg}`}>
               <Icon className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
+                <span className="truncate text-[9.5px] font-semibold uppercase tracking-[0.04em] text-slate-400 sm:text-[10px] sm:tracking-[0.12em]">
                   {p.label}
                 </span>
                 <ArrowUpRight className="h-3 w-3 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-400" />

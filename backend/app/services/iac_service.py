@@ -398,18 +398,18 @@ variable "backup_retention_days" {{
 '''
 
     highlights = [
-        f"VPC-layout: {req.vpc_layout} ({az_count} AZs i {req.aws_region})",
-        f"SSH låst till {req.strict_ssh_cidr} (ingen 0.0.0.0/0-exponering)",
-        "IMDSv2 påtvingat" if req.enable_imdsv2 else "IMDSv1/v2 tillåtet (rekommenderas att skärpas)",
-        "KMS-krypterade GP3 EBS-volymer" if req.enable_kms_encryption else "KMS-kryptering inaktiverad",
-        f"Backup-policy: {req.backup_policy} ({req.backup_retention_days} dagars retention)"
+        f"VPC layout: {req.vpc_layout} ({az_count} AZs in {req.aws_region})",
+        f"SSH restricted to {req.strict_ssh_cidr} (zero 0.0.0.0/0 exposure)",
+        "IMDSv2 enforced" if req.enable_imdsv2 else "IMDSv1/v2 allowed (hardening recommended)",
+        "KMS-encrypted GP3 EBS volumes" if req.enable_kms_encryption else "KMS encryption disabled",
+        f"Backup policy: {req.backup_policy} ({req.backup_retention_days}-day retention)"
         if req.backup_policy != "None"
-        else "Ingen automatisk backup-policy vald",
+        else "No automated backup policy selected",
     ]
     if req.enable_waf:
-        highlights.append("AWS WAFv2 med OWASP CommonRuleSet aktiverad")
+        highlights.append("AWS WAFv2 with OWASP CommonRuleSet enabled")
     if req.enable_flow_logs:
-        highlights.append("VPC Flow Logs till CloudWatch aktiverat")
+        highlights.append("VPC Flow Logs to CloudWatch enabled")
 
     return IaCBlueprintResponse(
         files={
@@ -420,8 +420,8 @@ variable "backup_retention_days" {{
         estimated_monthly_usd=round(base_cost, 2),
         security_highlights=highlights,
         architecture_summary=(
-            f"{req.environment}-miljö i {req.aws_region} med {az_count}x {req.instance_type} "
-            f"({req.vpc_layout}), least-privilege IAM och modulär nätverkssäkerhet."
+            f"{req.environment} environment in {req.aws_region} with {az_count}x {req.instance_type} "
+            f"({req.vpc_layout}), least-privilege IAM, and modular network hardening."
         ),
     )
 

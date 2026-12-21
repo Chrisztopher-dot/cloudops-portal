@@ -74,7 +74,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
               <button
                 onClick={() => removeToast(t.id)}
                 className="rounded p-0.5 opacity-60 hover:opacity-100"
-                aria-label="Stäng notis"
+                aria-label="Close notification"
               >
                 <X className="h-3.5 w-3.5" />
               </button>

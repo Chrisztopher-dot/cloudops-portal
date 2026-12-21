@@ -10,10 +10,11 @@ if [ ! -f /swapfile ]; then
   echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
 fi
 
-# Install Docker, Docker Compose plugin, Git, and OpenSSL on Amazon Linux 2023
+# Install Docker, Docker Compose plugin, Git, OpenSSL, and SSM Agent on Amazon Linux 2023
 dnf update -y
-dnf install -y docker git openssl
+dnf install -y docker git openssl amazon-ssm-agent
 
+systemctl enable --now amazon-ssm-agent
 systemctl enable --now docker
 usermod -aG docker ec2-user
 

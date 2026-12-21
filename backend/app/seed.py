@@ -51,7 +51,7 @@ async def seed_database(db: AsyncSession) -> None:
                     url="https://hooks.slack.com/services/T000/B000/CLOUDOPS_DEMO",
                     enabled=True,
                     events="CHAOS,P1_INCIDENT,SECURITY_CRITICAL",
-                    last_status="200 OK (Simulerad)",
+                    last_status="200 OK (Simulated)",
                 ),
                 AlertWebhook(
                     name="SecOps Teams Channel",
@@ -59,7 +59,7 @@ async def seed_database(db: AsyncSession) -> None:
                     url="https://outlook.office.com/webhook/cloudops-secops-demo",
                     enabled=True,
                     events="SECURITY_CRITICAL,AUTO_REMEDIATION",
-                    last_status="Redo",
+                    last_status="Ready",
                 ),
             ]
         )
@@ -115,8 +115,8 @@ async def seed_database(db: AsyncSession) -> None:
     incidents_data = [
         Incident(
             ticket_key="INC-101",
-            title="Förhöjd CPU-last på staging-worker-batch-02 (>75%)",
-            description="CloudWatch-larm utlöst efter nattlig ETL-körning. Auto Scaling Group nådde maxkapacitet.",
+            title="Elevated CPU load on staging-worker-batch-02 (>75%)",
+            description="CloudWatch alarm triggered after nightly ETL batch run. Auto Scaling Group reached max capacity.",
             priority="P2",
             status="Pågår",
             service="Batch Processing",
@@ -128,8 +128,8 @@ async def seed_database(db: AsyncSession) -> None:
         ),
         Incident(
             ticket_key="INC-102",
-            title="Öppen SSH-port (22) detekterad i dev-legacy-bastion-sg",
-            description="Automatisk säkerhetsskanning identifierade 0.0.0.0/0-regel på port 22 i Dev VPC.",
+            title="Open SSH port (22) detected in dev-legacy-bastion-sg",
+            description="Automated compliance scan detected a 0.0.0.0/0 ingress rule on port 22 in Dev VPC.",
             priority="P1",
             status="Öppen",
             service="Network Security",
@@ -141,8 +141,8 @@ async def seed_database(db: AsyncSession) -> None:
         ),
         Incident(
             ticket_key="INC-103",
-            title="Certbot TLS-förnyelse kräver verifiering i eu-west-1",
-            description="ACME HTTP-01 challenge väntar på DNS-propagering för ny edge-subdomän.",
+            title="Certbot TLS renewal awaiting verification in eu-west-1",
+            description="ACME HTTP-01 challenge waiting for DNS propagation on new edge subdomain.",
             priority="P3",
             status="Väntar",
             service="Edge Ingress / Nginx",
@@ -154,8 +154,8 @@ async def seed_database(db: AsyncSession) -> None:
         ),
         Incident(
             ticket_key="INC-104",
-            title="Redis cache-eviction spik vid rapportexport",
-            description="maxmemory-policy justerad till allkeys-lru samt minnesgräns höjd till 1 GB.",
+            title="Redis cache eviction spike during bulk report export",
+            description="Adjusted maxmemory-policy to allkeys-lru and raised memory ceiling to 1 GB.",
             priority="P4",
             status="Löst",
             service="Caching Layer (Redis)",
@@ -173,44 +173,44 @@ async def seed_database(db: AsyncSession) -> None:
     postmortems_data = [
         PostMortem(
             incident_key="INC-104",
-            title="Post-Mortem: Redis Memory Exhaustion vid Bulk-Export",
+            title="Post-Mortem: Redis Memory Exhaustion During Bulk Export",
             doc_type="Post-mortem",
             severity="P2",
             author="Anna Lindqvist",
             tags="redis,caching,rca,performance",
             markdown_content=(
-                "## Sammanfattning\n"
-                "Mellan kl 09:14 och 09:31 UTC upplevde Core API förhöjd svarstid (+420 ms) till följd av "
-                "cache-evictions i Redis-klustret.\n\n"
-                "## Rotorsak (Root Cause Analysis)\n"
-                "- En schemalagd export cachade ofiltrerade JSON-payloads utan TTL.\n"
-                "- `maxmemory` nådde 100% vilket triggade synkrona evictions.\n\n"
-                "## Åtgärder & Förebyggande\n"
-                "1. Införde obligatorisk `TTL <= 300s` i `CacheAndRateLimiter`.\n"
-                "2. Lade till Prometheus-larm för `redis_memory_used_bytes / redis_memory_max_bytes > 0.85`.\n"
-                "3. Uppdaterade Terraform-modulen för ElastiCache/Redis med CloudWatch-larm.\n"
+                "## Summary\n"
+                "Between 09:14 and 09:31 UTC, Core API experienced elevated latency (+420 ms) due to "
+                "synchronous cache evictions in the Redis cluster.\n\n"
+                "## Root Cause Analysis\n"
+                "- A scheduled export job cached unfiltered JSON payloads without a TTL.\n"
+                "- `maxmemory` hit 100%, triggering synchronous evictions.\n\n"
+                "## Remediation & Follow-ups\n"
+                "1. Enforced mandatory `TTL <= 300s` in `CacheAndRateLimiter`.\n"
+                "2. Added Prometheus alert for `redis_memory_used_bytes / redis_memory_max_bytes > 0.85`.\n"
+                "3. Updated Terraform module for ElastiCache/Redis with CloudWatch alarms.\n"
             ),
         ),
         PostMortem(
             incident_key="INC-102",
-            title="Runbook: Omedelbar stängning av exponerad SSH-port (SG Remediation)",
+            title="Runbook: Immediate Lockdown of Exposed SSH Port (SG Remediation)",
             doc_type="Runbook",
             severity="P1",
             author="Marcus Ek",
             tags="runbook,aws,security-group,ssh,ssm",
             markdown_content=(
-                "## Syfte\n"
-                "Standardprocedur när Security Auditor rapporterar `Port 22 öppen mot 0.0.0.0/0`.\n\n"
-                "## Steg-för-steg\n"
-                "1. Identifiera berörd Security Group i **Cloud Security Auditor**.\n"
-                "2. Kör AWS CLI för att återkalla regeln:\n"
+                "## Purpose\n"
+                "Standard operating procedure when Security Auditor reports `Port 22 open to 0.0.0.0/0`.\n\n"
+                "## Step-by-Step\n"
+                "1. Identify the affected Security Group in **Cloud Security Auditor**.\n"
+                "2. Run AWS CLI to revoke the overly permissive ingress rule:\n"
                 "```bash\n"
                 "aws ec2 revoke-security-group-ingress \\\n"
                 "  --group-id sg-08c1a2f39d01a002 \\\n"
                 "  --protocol tcp --port 22 --cidr 0.0.0.0/0\n"
                 "```\n"
-                "3. Verifiera att administratörer använder **AWS SSM Session Manager** istället för direkt SSH.\n"
-                "4. Kör en ny säkerhetsskanning i portalen och verifiera att poängen stiger.\n"
+                "3. Verify that administrators use **AWS SSM Session Manager** instead of public SSH.\n"
+                "4. Re-run the security scan in the portal and confirm the Readiness Score increases.\n"
             ),
         ),
     ]
@@ -224,7 +224,7 @@ async def seed_database(db: AsyncSession) -> None:
             actor="system-bootstrap",
             severity="INFO",
             target="CloudOps Portal v1.0",
-            details="PostgreSQL-databas initierad och seedad med baseline-data.",
+            details="PostgreSQL database initialized and seeded with baseline telemetry data.",
             created_at=now - timedelta(hours=3),
         ),
         AuditLog(
@@ -233,7 +233,7 @@ async def seed_database(db: AsyncSession) -> None:
             actor="scheduled-auditor",
             severity="WARN",
             target="eu-north-1",
-            details="Automatisk efterlevnadskontroll upptäckte öppen SSH-port och okrypterade EBS-volymer.",
+            details="Automated compliance scan detected open SSH port and unencrypted EBS volumes.",
             created_at=now - timedelta(hours=1, minutes=20),
         ),
         AuditLog(
@@ -242,7 +242,7 @@ async def seed_database(db: AsyncSession) -> None:
             actor="chris.z@cloudops.se",
             severity="INFO",
             target="payments-core (Prod)",
-            details="Genererade Multi-AZ Terraform-konfiguration (m6i.large, KMS, WAFv2).",
+            details="Generated Multi-AZ Terraform configuration (m6i.large, KMS, WAFv2).",
             created_at=now - timedelta(minutes=45),
         ),
         AuditLog(
@@ -251,7 +251,7 @@ async def seed_database(db: AsyncSession) -> None:
             actor="secops-bot",
             severity="CRITICAL",
             target="INC-102",
-            details="P1-incident skapad automatiskt för öppen port 22 i dev-legacy-bastion-sg.",
+            details="P1 incident automatically created for open port 22 in dev-legacy-bastion-sg.",
             created_at=now - timedelta(minutes=22),
         ),
     ]

@@ -204,7 +204,7 @@ export default function App() {
       setAuthToken(resp.access_token);
       setUser(resp.user);
       if (!silent) {
-        addToast("info", `RBAC-roll växlad till ${role.toUpperCase()}`, resp.user.email);
+        addToast("info", `RBAC role switched to ${role.toUpperCase()}`, resp.user.email);
       }
     } catch {
       // ignore on boot
@@ -219,9 +219,9 @@ export default function App() {
       setAuthToken(resp.access_token);
       setUser(resp.user);
       setShowLogin(false);
-      addToast("success", "Inloggad via JWT", `${resp.user.full_name} (${resp.user.role})`);
+      addToast("success", "Signed in via JWT", `${resp.user.full_name} (${resp.user.role})`);
     } catch (err) {
-      setLoginError(err instanceof Error ? err.message : "Inloggning misslyckades");
+      setLoginError(err instanceof Error ? err.message : "Sign-in failed");
     }
   };
 
@@ -347,7 +347,8 @@ export default function App() {
           <div className="flex justify-center border-b border-slate-800/70 py-2">
             <button
               onClick={() => setSidebarCollapsed(false)}
-              title="Expandera sidomeny"
+              title={t("header.expand")}
+              aria-label={t("header.expand")}
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
             >
               <PanelLeftOpen className="h-4 w-4" />
@@ -425,7 +426,7 @@ export default function App() {
               )}
             </div>
             <div className="truncate font-mono text-[10px] text-slate-400">
-              {user?.email || "Autentiserar..."}
+              {user?.email || "Authenticating..."}
             </div>
             {isDemoMode && (
               <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-950/90 p-1">
@@ -492,8 +493,8 @@ export default function App() {
       {/* Main Workspace */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Clean, Airy Frosted Glass Header */}
-        <header className="safe-top sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#05070e]/75 px-4 backdrop-blur-2xl sm:px-7">
-          <div className="flex min-w-0 items-center gap-3">
+        <header className="safe-top sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-white/[0.06] bg-[#05070e]/75 px-3 backdrop-blur-2xl sm:gap-4 sm:px-7">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open menu"
@@ -517,7 +518,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2.5 font-mono text-[11px]">
+          <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] sm:gap-2.5">
             <button
               onClick={() => setPaletteOpen(true)}
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-slate-300 transition hover:border-sky-500/50 hover:text-white"
@@ -538,6 +539,7 @@ export default function App() {
                   aria-label="Switch RBAC role"
                   value={user.role}
                   onChange={(e) => switchRole(e.target.value as RoleType)}
+                  style={{ WebkitAppearance: "none", appearance: "none" }}
                   className="appearance-none cursor-pointer bg-transparent py-1.5 pl-2.5 pr-7 text-[11px] font-semibold uppercase leading-tight focus:outline-none"
                 >
                   <option value="admin" className="bg-slate-950 text-emerald-300">ADMIN</option>
@@ -583,14 +585,14 @@ export default function App() {
             <div className="flex items-center gap-2">
               <AlertTriangle className="h-4 w-4 text-rose-400" />
               <span>
-                <strong>Chaos Engineering aktivt:</strong> {chaos.reason} (+{chaos.latency_ms} ms)
+                <strong>{t("header.chaosActive")}</strong> {chaos.reason} (+{chaos.latency_ms} ms)
               </span>
             </div>
             <button
               onClick={() => setActiveModule("observability")}
               className="rounded-md bg-rose-500/25 px-2.5 py-1 font-semibold text-rose-100 hover:bg-rose-500/40"
             >
-              Hantera i Observability
+              {t("header.manageObs")}
             </button>
           </div>
         )}
@@ -626,7 +628,7 @@ export default function App() {
 
       {/* Mobile Bottom Navigation Bar (<md) */}
       <nav
-        aria-label="Mobilnavigering"
+        aria-label="Mobile navigation"
         className="safe-bottom fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-slate-800/90 bg-[#080d1a]/95 px-1 py-1.5 backdrop-blur-xl md:hidden"
       >
         {(["observability", "topology", "finops", "incidents", "security"] as ModuleKey[]).map((key) => {
@@ -670,7 +672,7 @@ export default function App() {
               </div>
               <button
                 onClick={() => setMobileMenuOpen(false)}
-                aria-label="Stäng meny"
+                aria-label="Close menu"
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
               >
                 <X className="h-5 w-5" />
@@ -712,7 +714,7 @@ export default function App() {
 
             <div className="border-t border-slate-800 p-4 space-y-2.5 text-xs">
               <div className="flex items-center justify-between text-slate-400">
-                <span>RBAC-roll</span>
+                <span>{t("sidebar.rbacSession")}</span>
                 <span className="font-mono uppercase text-sky-300">{user?.role}</span>
               </div>
               <button
@@ -723,7 +725,7 @@ export default function App() {
                 className="flex w-full items-center justify-center gap-2 rounded-xl border border-slate-700 bg-slate-900 py-2 font-medium text-slate-200"
               >
                 <KeyRound className="h-3.5 w-3.5 text-sky-400" />
-                Logga in med lösenord
+                {t("header.login")}
               </button>
             </div>
           </div>

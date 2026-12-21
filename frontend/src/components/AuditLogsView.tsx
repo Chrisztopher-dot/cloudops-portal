@@ -132,7 +132,7 @@ export const AuditLogsView: React.FC = () => {
       <div className="space-y-2.5 md:hidden">
         {logs.length === 0 ? (
           <div className="panel-card py-10 text-center text-xs text-slate-400">
-            <div>Inga logghändelser matchar nuvarande filter.</div>
+            <div>{t("audit.noMatch")}</div>
             {(moduleFilter !== "Alla" || severityFilter !== "Alla" || search) && (
               <button
                 onClick={() => {
@@ -142,7 +142,7 @@ export const AuditLogsView: React.FC = () => {
                 }}
                 className="mt-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-sky-300"
               >
-                Rensa filter
+                {t("inc.clearFilters")}
               </button>
             )}
           </div>
@@ -188,7 +188,7 @@ export const AuditLogsView: React.FC = () => {
             {logs.length === 0 ? (
               <tr>
                 <td colSpan={6} className="py-10 text-center text-xs text-slate-400">
-                  <div>Inga logghändelser matchar nuvarande filter.</div>
+                  <div>{t("audit.noMatch")}</div>
                   {(moduleFilter !== "Alla" || severityFilter !== "Alla" || search) && (
                     <button
                       onClick={() => {
@@ -198,7 +198,7 @@ export const AuditLogsView: React.FC = () => {
                       }}
                       className="mt-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-sky-300 hover:bg-slate-800"
                     >
-                      Rensa filter
+                      {t("inc.clearFilters")}
                     </button>
                   )}
                 </td>

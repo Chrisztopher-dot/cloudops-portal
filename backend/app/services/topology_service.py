@@ -72,7 +72,7 @@ def get_terraform_drift() -> dict[str, Any]:
                     "desired_tf": '["203.0.113.10/32"]',
                     "actual_aws": '["0.0.0.0/0"]',
                     "severity": "CRITICAL",
-                    "detected_by": "ClickOps-ändring i AWS Console",
+                    "detected_by": "ClickOps change in AWS Console",
                     "remediation_rule_id": "auto-ssh-open",
                 }
             )
@@ -87,7 +87,7 @@ def get_terraform_drift() -> dict[str, Any]:
                     "desired_tf": "true (KMS)",
                     "actual_aws": "false",
                     "severity": "HIGH",
-                    "detected_by": "Oöverensstämmelse mot Terraform baseline",
+                    "detected_by": "Deviation from Terraform baseline",
                     "remediation_rule_id": "auto-ebs-encryption",
                 }
             )
@@ -98,9 +98,9 @@ def get_terraform_drift() -> dict[str, Any]:
                     "resource": f"aws_instance.{inst['name']} ({inst['instance_id']})",
                     "attribute": "tags.Backup",
                     "desired_tf": '"daily-14d"',
-                    "actual_aws": "null (saknas)",
+                    "actual_aws": "null (missing)",
                     "severity": "MEDIUM",
-                    "detected_by": "Manuell borttagning av default_tags",
+                    "detected_by": "Manual removal of default_tags",
                     "remediation_rule_id": "auto-backup-tags",
                 }
             )

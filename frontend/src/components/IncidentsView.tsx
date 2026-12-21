@@ -26,12 +26,12 @@ const STATUS_STYLES: Record<IncidentStatus, string> = {
   Löst: "bg-emerald-500/15 text-emerald-300",
 };
 
-function formatMinutes(mins: number): string {
+function formatMinutes(mins: number, breachedLabel: string, leftLabel: string): string {
   const abs = Math.abs(mins);
   const h = Math.floor(abs / 60);
   const m = abs % 60;
   const label = h > 0 ? `${h}h ${m}m` : `${m}m`;
-  return mins < 0 ? `-${label} (Bruten)` : `${label} kvar`;
+  return mins < 0 ? `-${label} (${breachedLabel})` : `${label} ${leftLabel}`;
 }
 
 function renderInlineMarkdown(text: string): React.ReactNode[] {
@@ -377,10 +377,10 @@ export const IncidentsView: React.FC = () => {
               className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-200"
             >
               <option value="Alla">{t("inc.allStatuses")}</option>
-              <option value="Öppen">Öppen</option>
-              <option value="Pågår">Pågår</option>
-              <option value="Väntar">Väntar</option>
-              <option value="Löst">Löst</option>
+              <option value="Öppen">{t("inc.status.open")}</option>
+              <option value="Pågår">{t("inc.status.inProgress")}</option>
+              <option value="Väntar">{t("inc.status.waiting")}</option>
+              <option value="Löst">{t("inc.status.resolved")}</option>
             </select>
           </div>
 
@@ -388,7 +388,7 @@ export const IncidentsView: React.FC = () => {
           <div className="space-y-3 md:hidden">
             {incidents.length === 0 ? (
               <div className="panel-card py-10 text-center text-xs text-slate-400">
-                <div>Inga incidenter matchar ditt filter.</div>
+                <div>{t("inc.noMatch")}</div>
                 {(statusFilter !== "Alla" || priorityFilter !== "Alla" || search) && (
                   <button
                     onClick={() => {
@@ -398,7 +398,7 @@ export const IncidentsView: React.FC = () => {
                     }}
                     className="mt-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-sky-300"
                   >
-                    Rensa filter
+                    {t("inc.clearFilters")}
                   </button>
                 )}
               </div>
@@ -431,15 +431,15 @@ export const IncidentsView: React.FC = () => {
                       onChange={(e) => handleStatusChange(inc.id, e.target.value as IncidentStatus)}
                       className={`rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium ${STATUS_STYLES[inc.status]} bg-slate-950`}
                     >
-                      <option value="Öppen">Öppen</option>
-                      <option value="Pågår">Pågår</option>
-                      <option value="Väntar">Väntar</option>
-                      <option value="Löst">Löst</option>
+                      <option value="Öppen">{t("inc.status.open")}</option>
+                      <option value="Pågår">{t("inc.status.inProgress")}</option>
+                      <option value="Väntar">{t("inc.status.waiting")}</option>
+                      <option value="Löst">{t("inc.status.resolved")}</option>
                     </select>
                     <div className="flex-1">
                       <div className="flex justify-between font-mono text-[10px]">
                         <span className={inc.sla_breached ? "text-rose-400 font-semibold" : "text-slate-300"}>
-                          {inc.status === "Löst" ? "SLA uppfylld" : formatMinutes(inc.sla_remaining_minutes)}
+                          {inc.status === "Löst" ? t("inc.slaMet") : formatMinutes(inc.sla_remaining_minutes, t("inc.breached"), t("inc.left"))}
                         </span>
                         <span className="text-slate-500">{inc.sla_progress_pct}%</span>
                       </div>
@@ -479,7 +479,7 @@ export const IncidentsView: React.FC = () => {
                 {incidents.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-10 text-center text-xs text-slate-400">
-                      <div>Inga incidenter matchar ditt filter.</div>
+                      <div>{t("inc.noMatch")}</div>
                       {(statusFilter !== "Alla" || priorityFilter !== "Alla" || search) && (
                         <button
                           onClick={() => {
@@ -489,7 +489,7 @@ export const IncidentsView: React.FC = () => {
                           }}
                           className="mt-2 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-sky-300 hover:bg-slate-800"
                         >
-                          Rensa filter
+                          {t("inc.clearFilters")}
                         </button>
                       )}
                     </td>
@@ -519,10 +519,10 @@ export const IncidentsView: React.FC = () => {
                         onChange={(e) => handleStatusChange(inc.id, e.target.value as IncidentStatus)}
                         className={`rounded-md border border-slate-700 px-2 py-1 text-xs font-medium ${STATUS_STYLES[inc.status]} bg-slate-950`}
                       >
-                        <option value="Öppen">Öppen</option>
-                        <option value="Pågår">Pågår</option>
-                        <option value="Väntar">Väntar</option>
-                        <option value="Löst">Löst</option>
+                        <option value="Öppen">{t("inc.status.open")}</option>
+                        <option value="Pågår">{t("inc.status.inProgress")}</option>
+                        <option value="Väntar">{t("inc.status.waiting")}</option>
+                        <option value="Löst">{t("inc.status.resolved")}</option>
                       </select>
                     </td>
                     <td className="py-3 pr-3">
@@ -533,7 +533,7 @@ export const IncidentsView: React.FC = () => {
                       <div className="flex items-center justify-between font-mono text-[11px]">
                         <span className={inc.sla_breached ? "text-rose-400 font-semibold" : "text-slate-300"}>
                           <Clock className="mr-1 inline h-3 w-3" />
-                          {inc.status === "Löst" ? "SLA uppfylld" : formatMinutes(inc.sla_remaining_minutes)}
+                          {inc.status === "Löst" ? t("inc.slaMet") : formatMinutes(inc.sla_remaining_minutes, t("inc.breached"), t("inc.left"))}
                         </span>
                         <span className="text-slate-500">{inc.sla_progress_pct}%</span>
                       </div>
@@ -630,10 +630,10 @@ export const IncidentsView: React.FC = () => {
                     <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-sky-300">
                       {pm.doc_type}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">{pm.incident_key || "Generell"}</span>
+                    <span className="font-mono text-[10px] text-slate-400">{pm.incident_key || t("inc.general")}</span>
                   </div>
                   <div className="mt-1.5 text-xs font-semibold text-white">{pm.title}</div>
-                  <div className="mt-1 text-[11px] text-slate-500">Av {pm.author}</div>
+                  <div className="mt-1 text-[11px] text-slate-500">{t("inc.by")} {pm.author}</div>
                 </button>
               ))}
             </div>
@@ -648,9 +648,9 @@ export const IncidentsView: React.FC = () => {
                         <h3 className="text-base font-bold text-white">{selectedPm.title}</h3>
                       </div>
                       <div className="mt-1 flex flex-wrap gap-2 text-[11px] text-slate-400">
-                        <span>Typ: {selectedPm.doc_type}</span>
+                        <span>{t("inc.type")}: {selectedPm.doc_type}</span>
                         <span>•</span>
-                        <span>Författare: {selectedPm.author}</span>
+                        <span>{t("inc.author")}: {selectedPm.author}</span>
                         {selectedPm.incident_key && (
                           <>
                             <span>•</span>
@@ -669,7 +669,7 @@ export const IncidentsView: React.FC = () => {
                   <div className="mt-4">{renderSimpleMarkdown(selectedPm.markdown_content)}</div>
                 </div>
               ) : (
-                <div className="text-xs text-slate-400">Välj ett dokument i listan till vänster.</div>
+                <div className="text-xs text-slate-400">{t("inc.selectDoc")}</div>
               )}
             </div>
           </div>

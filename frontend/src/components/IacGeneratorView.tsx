@@ -224,13 +224,13 @@ export const IacGeneratorView: React.FC = () => {
               <select
                 value={form.instance_type}
                 onChange={(e) => setForm({ ...form, instance_type: e.target.value })}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-white"
+                className="w-full truncate rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 font-mono text-[11px] text-white"
               >
-                <option value="t3.micro">t3.micro (2 vCPU, 1 GB)</option>
-                <option value="t3.small">t3.small (2 vCPU, 2 GB)</option>
-                <option value="t3.medium">t3.medium (2 vCPU, 4 GB)</option>
-                <option value="m6i.large">m6i.large (2 vCPU, 8 GB)</option>
-                <option value="c6i.xlarge">c6i.xlarge (4 vCPU, 8 GB)</option>
+                <option value="t3.micro">t3.micro (2c / 1 GB)</option>
+                <option value="t3.small">t3.small (2c / 2 GB)</option>
+                <option value="t3.medium">t3.medium (2c / 4 GB)</option>
+                <option value="m6i.large">m6i.large (2c / 8 GB)</option>
+                <option value="c6i.xlarge">c6i.xlarge (4c / 8 GB)</option>
               </select>
             </div>
             <div>
