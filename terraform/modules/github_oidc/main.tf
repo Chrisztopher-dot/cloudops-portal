@@ -1,3 +1,9 @@
+locals {
+  repo_parts = split("/", var.github_repo)
+  repo_owner = local.repo_parts[0]
+  repo_name  = local.repo_parts[1]
+}
+
 resource "aws_iam_openid_connect_provider" "github" {
   url             = "https://token.actions.githubusercontent.com"
   client_id_list  = ["sts.amazonaws.com"]
@@ -21,7 +27,10 @@ resource "aws_iam_role" "github_deploy" {
             "token.actions.githubusercontent.com:aud" = "sts.amazonaws.com"
           }
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "repo:${var.github_repo}:*"
+            "token.actions.githubusercontent.com:sub" = [
+              "repo:${var.github_repo}:ref:refs/heads/main",
+              "repo:${local.repo_owner}@*/${local.repo_name}@*:ref:refs/heads/main"
+            ]
           }
         }
       }
