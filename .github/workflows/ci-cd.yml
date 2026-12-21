@@ -180,6 +180,6 @@ jobs:
             --instance-ids "$TARGET_INSTANCE_ID" \
             --document-name "AWS-RunShellScript" \
             --comment "CloudOps Portal GitHub Actions keyless deploy (${{ github.sha }})" \
-            --parameters 'commands=["set -e","git config --global --add safe.directory /opt/cloudops-portal","cd /opt/cloudops-portal","git pull origin main","docker compose -f docker-compose.prod.yml up -d --build --remove-orphans","docker image prune -f"]' \
+            --parameters 'commands=["set -e","git config --global --add safe.directory /opt/cloudops-portal","cd /opt/cloudops-portal","git pull origin main","docker compose -f docker-compose.prod.yml pull","docker compose -f docker-compose.prod.yml up -d --remove-orphans","docker image prune -f"]' \
             --query 'Command.CommandId' \
             --output text

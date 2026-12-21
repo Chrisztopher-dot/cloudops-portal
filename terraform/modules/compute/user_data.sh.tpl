@@ -1,6 +1,15 @@
 #!/bin/bash
 set -euxo pipefail
 
+# Ensure 2 GB swapfile exists on t3.micro (1 GB RAM) for smooth container operation
+if [ ! -f /swapfile ]; then
+  dd if=/dev/zero of=/swapfile bs=128M count=16 status=none
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile swap swap defaults 0 0' >> /etc/fstab
+fi
+
 # Install Docker, Docker Compose plugin, Git, and OpenSSL on Amazon Linux 2023
 dnf update -y
 dnf install -y docker git openssl
@@ -39,5 +48,6 @@ if [ -f /opt/cloudops-portal/docker-compose.prod.yml ]; then
     sed -i "s|^GRAFANA_PASSWORD=.*|GRAFANA_PASSWORD=$${GRAF_PASS}|" .env
     chmod 600 .env
   fi
-  docker compose -f docker-compose.prod.yml up -d --build
+  docker compose -f docker-compose.prod.yml pull
+  docker compose -f docker-compose.prod.yml up -d --remove-orphans
 fi

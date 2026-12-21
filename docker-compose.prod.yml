@@ -31,9 +31,8 @@ services:
       - cloudops_internal
 
   backend:
-    build:
-      context: ./backend
-      dockerfile: Dockerfile
+    image: ghcr.io/chrisztopher-dot/cloudops-portal/cloudops-backend:latest
+    pull_policy: always
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-cloudops}:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/${POSTGRES_DB:-cloudops}
@@ -56,9 +55,8 @@ services:
       - cloudops_internal
 
   frontend:
-    build:
-      context: ./frontend
-      dockerfile: Dockerfile
+    image: ghcr.io/chrisztopher-dot/cloudops-portal/cloudops-frontend:latest
+    pull_policy: always
     restart: unless-stopped
     depends_on:
       - backend
