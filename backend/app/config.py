@@ -20,6 +20,9 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:5173,http://localhost:3000,http://localhost"
     auto_seed: bool = True
     jwt_secret: str = "cloudops-portal-dev-jwt-secret-change-in-production"
+    admin_password: str = "cloudops"
+    allow_demo_switch: bool = True
+    require_auth_for_reads: bool = False
 
 
 settings = Settings()

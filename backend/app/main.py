@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 
+from app.auth import decode_access_token
 from app.config import settings
 from app.database import AsyncSessionLocal, init_db
 from app.logging_config import actor_ctx, logger, request_id_ctx
@@ -63,6 +64,28 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
                     content={"detail": "Rate limit överskriden. Försök igen om en stund."},
                     headers={"X-Request-ID": req_id},
                 )
+
+            # Enforce JWT authentication on all /api/* routes in production (except login/health)
+            require_jwt = settings.environment == "production" or settings.require_auth_for_reads
+            public_paths = {"/api/health", "/api/auth/login"}
+            if require_jwt and request.url.path not in public_paths:
+                auth_header = request.headers.get("Authorization", "")
+                if not auth_header.startswith("Bearer "):
+                    return JSONResponse(
+                        status_code=401,
+                        content={"detail": "Autentisering krävs. Logga in med JWT."},
+                        headers={"X-Request-ID": req_id},
+                    )
+                try:
+                    claims = decode_access_token(auth_header.split(" ", 1)[1].strip())
+                    actor_ctx.set(claims.get("email", "authenticated-user"))
+                except Exception:
+                    return JSONResponse(
+                        status_code=401,
+                        content={"detail": "Ogiltig eller utgången JWT-token."},
+                        headers={"X-Request-ID": req_id},
+                    )
+
             response = await call_next(request)
             response.headers["X-RateLimit-Remaining"] = str(remaining)
             response.headers["X-Request-ID"] = req_id
@@ -105,6 +128,7 @@ async def health_check():
         "redis_connected": cache_client.connected,
         "features": {
             "rbac_jwt": True,
+            "demo_mode": settings.environment != "production" and settings.allow_demo_switch,
             "websocket_telemetry": True,
             "finops_cost_explorer": True,
             "topology_and_drift": True,

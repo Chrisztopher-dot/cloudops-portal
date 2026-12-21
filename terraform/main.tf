@@ -7,12 +7,13 @@ module "vpc" {
 }
 
 module "security" {
-  source         = "./modules/security"
-  project_name   = var.project_name
-  environment    = var.environment
-  vpc_id         = module.vpc.vpc_id
-  vpc_cidr       = var.vpc_cidr
-  admin_ssh_cidr = var.admin_ssh_cidr
+  source            = "./modules/security"
+  project_name      = var.project_name
+  environment       = var.environment
+  vpc_id            = module.vpc.vpc_id
+  vpc_cidr          = var.vpc_cidr
+  admin_ssh_cidr    = var.admin_ssh_cidr
+  allowed_web_cidrs = var.allowed_web_cidrs
 }
 
 module "iam" {

@@ -25,13 +25,17 @@ if [ -f /opt/cloudops-portal/docker-compose.prod.yml ]; then
     cp .env.example .env
     PG_PASS="$(openssl rand -hex 24)"
     JWT_SEC="$(openssl rand -hex 32)"
+    ADM_PASS="$(openssl rand -hex 16)"
     GRAF_PASS="$(openssl rand -hex 16)"
 
     sed -i "s|^ENVIRONMENT=.*|ENVIRONMENT=${environment}|" .env
-    sed -i "s|^MOCK_AWS=.*|MOCK_AWS=false|" .env
+    sed -i "s|^MOCK_AWS=.*|MOCK_AWS=true|" .env
+    sed -i "s|^ALLOW_DEMO_SWITCH=.*|ALLOW_DEMO_SWITCH=false|" .env
+    sed -i "s|^REQUIRE_AUTH_FOR_READS=.*|REQUIRE_AUTH_FOR_READS=true|" .env
     sed -i "s|^POSTGRES_PASSWORD=.*|POSTGRES_PASSWORD=$${PG_PASS}|" .env
     sed -i "s|^DATABASE_URL=.*|DATABASE_URL=postgresql+asyncpg://cloudops:$${PG_PASS}@postgres:5432/cloudops|" .env
     sed -i "s|^JWT_SECRET=.*|JWT_SECRET=$${JWT_SEC}|" .env
+    sed -i "s|^ADMIN_PASSWORD=.*|ADMIN_PASSWORD=$${ADM_PASS}|" .env
     sed -i "s|^GRAFANA_PASSWORD=.*|GRAFANA_PASSWORD=$${GRAF_PASS}|" .env
     chmod 600 .env
   fi

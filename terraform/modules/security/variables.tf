@@ -17,3 +17,8 @@ variable "vpc_cidr" {
 variable "admin_ssh_cidr" {
   type = string
 }
+
+variable "allowed_web_cidrs" {
+  type    = list(string)
+  default = ["0.0.0.0/0"]
+}

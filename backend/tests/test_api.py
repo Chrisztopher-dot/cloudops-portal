@@ -186,3 +186,31 @@ async def test_incidents_sla_postmortems_and_security_audit(client):
     actions = {entry["action"] for entry in logs.json()}
     assert "SECURITY_SCAN_EXECUTED" in actions
     assert "COMPLIANCE_CHECK_UPDATED" in actions
+
+
+@pytest.mark.asyncio
+async def test_production_mode_blocks_demo_switch_and_unauthenticated_reads(client, monkeypatch):
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "environment", "production")
+    monkeypatch.setattr(settings, "allow_demo_switch", False)
+
+    # Unauthenticated read must be blocked with 401
+    unauth = await client.get("/api/aws/instances")
+    assert unauth.status_code == 401
+
+    # Demo role switch must be blocked with 403 (after auth or 401 without token)
+    login = await client.post("/api/auth/login", json={"email": "admin@cloudops.se", "password": "cloudops"})
+    assert login.status_code == 200
+    token = login.json()["access_token"]
+
+    demo_blocked = await client.post(
+        "/api/auth/demo-switch",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"role": "admin"},
+    )
+    assert demo_blocked.status_code == 403
+
+    # Authenticated read succeeds
+    authed = await client.get("/api/aws/instances", headers={"Authorization": f"Bearer {token}"})
+    assert authed.status_code == 200

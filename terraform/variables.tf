@@ -34,6 +34,12 @@ variable "admin_ssh_cidr" {
   default     = "203.0.113.10/32"
 }
 
+variable "allowed_web_cidrs" {
+  description = "CIDR blocks allowed to reach HTTP/HTTPS (lock to your IP until TLS domain is configured)"
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
 variable "instance_type" {
   description = "EC2 instance type for CloudOps Portal host"
   type        = string

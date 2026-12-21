@@ -3,6 +3,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import create_access_token, get_current_user_optional, verify_password
+from app.config import settings
 from app.database import get_db
 from app.models import User
 from app.schemas import DemoSwitchRequest, LoginRequest, TokenResponse, UserOut
@@ -36,7 +37,12 @@ async def login(payload: LoginRequest, request: Request, db: AsyncSession = Depe
 
 @router.post("/demo-switch", response_model=TokenResponse)
 async def demo_switch_role(payload: DemoSwitchRequest, request: Request, db: AsyncSession = Depends(get_db)):
-    """Issues a real signed JWT for the chosen demo RBAC role so users can test Viewer/SRE/Admin permissions live."""
+    """Issues a real signed JWT for the chosen demo RBAC role (disabled in production)."""
+    if settings.environment == "production" or not settings.allow_demo_switch:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Demo-rollväxling är inaktiverad i produktion. Logga in med e-post och lösenord.",
+        )
     res = await db.execute(select(User).where(User.role == payload.role))
     user = res.scalar_one_or_none()
     if not user:

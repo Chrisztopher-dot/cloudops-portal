@@ -161,21 +161,34 @@ export default function App() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, []);
 
-  useEffect(() => {
-    api.health().then(setHealth).catch(() => setHealth(null));
-    api.getChaos().then(setChaos).catch(() => null);
+  const isDemoMode = health?.features?.demo_mode !== false;
 
-    if (getAuthToken()) {
-      api
-        .getMe()
-        .then((u) => {
-          if (u) setUser(u);
-          else return switchRole("admin", true);
-        })
-        .catch(() => switchRole("admin", true));
-    } else {
-      switchRole("admin", true);
-    }
+  useEffect(() => {
+    api
+      .health()
+      .then((h) => {
+        setHealth(h);
+        const demoEnabled = h.features?.demo_mode !== false;
+        if (getAuthToken()) {
+          api
+            .getMe()
+            .then((u) => {
+              if (u) setUser(u);
+              else if (demoEnabled) switchRole("admin", true);
+              else setShowLogin(true);
+            })
+            .catch(() => {
+              if (demoEnabled) switchRole("admin", true);
+              else setShowLogin(true);
+            });
+        } else if (demoEnabled) {
+          switchRole("admin", true);
+        } else {
+          setShowLogin(true);
+        }
+      })
+      .catch(() => setHealth(null));
+    api.getChaos().then(setChaos).catch(() => null);
   }, []);
 
   const switchRole = async (role: RoleType, silent = false) => {
@@ -399,21 +412,23 @@ export default function App() {
             <div className="truncate font-mono text-[10px] text-slate-400">
               {user?.email || "Autentiserar..."}
             </div>
-            <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-950/90 p-1">
-              {(["admin", "sre", "viewer"] as RoleType[]).map((r) => (
-                <button
-                  key={r}
-                  onClick={() => switchRole(r)}
-                  className={`rounded-md py-1 font-mono text-[10px] uppercase transition ${
-                    user?.role === r
-                      ? "bg-sky-600 text-white font-semibold shadow-sm"
-                      : "text-slate-400 hover:text-white"
-                  }`}
-                >
-                  {r}
-                </button>
-              ))}
-            </div>
+            {isDemoMode && (
+              <div className="grid grid-cols-3 gap-1 rounded-lg bg-slate-950/90 p-1">
+                {(["admin", "sre", "viewer"] as RoleType[]).map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => switchRole(r)}
+                    className={`rounded-md py-1 font-mono text-[10px] uppercase transition ${
+                      user?.role === r
+                        ? "bg-sky-600 text-white font-semibold shadow-sm"
+                        : "text-slate-400 hover:text-white"
+                    }`}
+                  >
+                    {r}
+                  </button>
+                ))}
+              </div>
+            )}
             <button
               onClick={() => setShowLogin(true)}
               className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900 py-1.5 text-[10px] font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
@@ -492,7 +507,7 @@ export default function App() {
               </kbd>
             </button>
 
-            {user && (
+            {user && isDemoMode && (
               <div className={`relative inline-flex h-9 items-center rounded-lg border bg-slate-950/90 transition hover:brightness-110 ${ROLE_BADGE[user.role]}`}>
                 <select
                   aria-label="Växla RBAC-roll"
@@ -506,6 +521,11 @@ export default function App() {
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 opacity-75" />
               </div>
+            )}
+            {user && !isDemoMode && (
+              <span className={`inline-flex h-9 items-center rounded-lg border px-2.5 text-[11px] font-semibold uppercase ${ROLE_BADGE[user.role]}`}>
+                {user.role}
+              </span>
             )}
             <a
               href="/metrics"
@@ -705,12 +725,18 @@ export default function App() {
                 ✕
               </button>
             </div>
-            <p className="leading-relaxed text-slate-400">
-              Demo-konton (lösenord: <code className="rounded bg-slate-800 px-1.5 py-0.5 text-sky-300">cloudops</code>):{" "}
-              <code className="text-slate-300">admin@cloudops.se</code>,{" "}
-              <code className="text-slate-300">sre@cloudops.se</code>,{" "}
-              <code className="text-slate-300">viewer@cloudops.se</code>
-            </p>
+            {isDemoMode ? (
+              <p className="leading-relaxed text-slate-400">
+                Demo-konton (lösenord: <code className="rounded bg-slate-800 px-1.5 py-0.5 text-sky-300">cloudops</code>):{" "}
+                <code className="text-slate-300">admin@cloudops.se</code>,{" "}
+                <code className="text-slate-300">sre@cloudops.se</code>,{" "}
+                <code className="text-slate-300">viewer@cloudops.se</code>
+              </p>
+            ) : (
+              <p className="leading-relaxed text-slate-400">
+                Produktionsläge aktivt. Autentisera med ditt tilldelade administratörskonto för att få åtkomst.
+              </p>
+            )}
             {loginError && (
               <div className="rounded-lg border border-rose-500/40 bg-rose-500/15 p-2.5 text-rose-200">{loginError}</div>
             )}

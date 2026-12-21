@@ -6,6 +6,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import hash_password
+from app.config import settings
 from app.database import AsyncSessionLocal, init_db
 from app.models import AlertWebhook, AuditLog, EndpointMetric, Incident, MonitoredEndpoint, PostMortem, User
 
@@ -14,13 +15,14 @@ async def seed_database(db: AsyncSession) -> None:
     # Ensure RBAC demo users always exist
     existing_users = await db.execute(select(func.count(User.id)))
     if (existing_users.scalar_one() or 0) == 0:
+        admin_pw = hash_password(settings.admin_password)
         demo_pw = hash_password("cloudops")
         db.add_all(
             [
                 User(
                     email="admin@cloudops.se",
                     full_name="Chris Z (Platform Admin)",
-                    hashed_password=demo_pw,
+                    hashed_password=admin_pw,
                     role="admin",
                 ),
                 User(

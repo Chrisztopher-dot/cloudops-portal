@@ -5,6 +5,10 @@ export interface HealthStatus {
   environment: string;
   mock_aws: boolean;
   redis_connected: boolean;
+  features?: {
+    rbac_jwt?: boolean;
+    demo_mode?: boolean;
+  };
 }
 
 export interface HostMetrics {

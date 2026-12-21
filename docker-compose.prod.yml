@@ -38,9 +38,13 @@ services:
     environment:
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-cloudops}:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/${POSTGRES_DB:-cloudops}
       REDIS_URL: redis://redis:6379/0
-      MOCK_AWS: ${MOCK_AWS:-false}
+      MOCK_AWS: ${MOCK_AWS:-true}
       AWS_REGION: ${AWS_REGION:-eu-north-1}
       ENVIRONMENT: production
+      JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_me_admin_password}
+      ALLOW_DEMO_SWITCH: ${ALLOW_DEMO_SWITCH:-false}
+      REQUIRE_AUTH_FOR_READS: ${REQUIRE_AUTH_FOR_READS:-true}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-180}
       AUTO_SEED: "true"
     depends_on:
