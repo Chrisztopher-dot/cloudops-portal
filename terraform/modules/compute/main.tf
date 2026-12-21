@@ -40,3 +40,12 @@ resource "aws_instance" "cloudops" {
     Role = "control-plane"
   }
 }
+
+resource "aws_eip" "cloudops" {
+  instance = aws_instance.cloudops.id
+  domain   = "vpc"
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-eip"
+  }
+}

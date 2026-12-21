@@ -10,10 +10,13 @@
 [![Terraform](https://img.shields.io/badge/Terraform-Modular%20IaC-7B42BC?logo=terraform&logoColor=white)](https://www.terraform.io/)
 [![AWS EC2](https://img.shields.io/badge/AWS-EC2%20%7C%20VPC%20%7C%20IAM%20%7C%20SSM-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
 [![Docker](https://img.shields.io/badge/Docker-Multi--Stage%20%2B%20GHCR-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
+[![Kubernetes Helm](https://img.shields.io/badge/Kubernetes-Helm%20Chart-326CE5?logo=kubernetes&logoColor=white)](./helm/cloudops-portal)
 
-A production-oriented, containerized **Internal Developer Platform (IDP) & Cloud Operations Control Plane** designed to demonstrate end-to-end engineering across **IT infrastructure, networking, AWS, Terraform (IaC), observability, FinOps, and DevSecOps**.
+A production-oriented, containerized **Internal Developer Platform (IDP) & Cloud Operations Control Plane** designed to demonstrate end-to-end engineering across **IT infrastructure, networking, AWS, Terraform (IaC), Kubernetes (Helm), observability, FinOps, and DevSecOps**.
 
 Built with an **Obsidian Aurora Glass** dark-mode UI (responsive across desktop, tablet, and mobile PWA), real-time WebSocket telemetry, RBAC/JWT security, a companion Python CLI (`cloudops`), and a fully automated DevSecOps CI/CD pipeline with keyless AWS OIDC + SSM deployment.
+
+![CloudOps Portal Interactive Walkthrough](./docs/demo.gif)
 
 ---
 
@@ -101,17 +104,22 @@ flowchart LR
 
 ```text
 .
-├── .github/workflows/ci-cd.yml   # Lint, Pytest, Vitest, Terraform, Checkov, Trivy, GHCR & OIDC/SSM deploy
+├── .github/
+│   ├── workflows/ci-cd.yml       # Lint, Pytest, Vitest, Terraform, Checkov, Trivy, GHCR & OIDC/SSM deploy
+│   └── dependabot.yml            # Weekly automated CVE updates (pip, npm, Docker, Terraform, Actions)
 ├── backend/                      # FastAPI async API, SQLAlchemy models, Alembic migrations, Pytest suite
 ├── frontend/                     # React + TypeScript + Tailwind SPA, i18n (5 languages), Vitest suite
 ├── cli/cloudops.py               # Companion Python CLI for terminal-based operations
+├── helm/cloudops-portal/         # Production Kubernetes Helm Chart (Deployments, HPA, TLS Ingress, NetworkPolicy)
 ├── nginx/nginx.conf              # Production reverse proxy with security headers & TLS support
 ├── monitoring/                   # Prometheus scrape config & Grafana provisioning/dashboards
-├── terraform/                    # Modular AWS IaC (vpc, security, iam, compute, monitoring, github_oidc)
+├── terraform/                    # Modular AWS IaC (VPC, SG, IAM, EC2 + Elastic IP, CloudWatch, GitHub OIDC)
 ├── scripts/setup-https.sh        # Automated Let's Encrypt / Certbot HTTPS setup for EC2
-├── docs/                         # Portfolio screenshots (captured in MOCK_AWS=true mode)
+├── docs/                         # Portfolio walkthrough GIF, screenshots & ADRs (docs/adr/)
 ├── docker-compose.yml            # Local fullstack development stack
 ├── docker-compose.prod.yml       # Production stack pulling prebuilt GHCR images
+├── .pre-commit-config.yaml       # Local Ruff, Gitleaks & Terraform fmt/validate hooks
+├── SECURITY.md                   # Security architecture & vulnerability disclosure policy
 ├── Makefile                      # Developer shortcuts (make up, make test, make logs, etc.)
 └── LICENSE                       # MIT License
 ```
@@ -178,8 +186,28 @@ terraform apply
 - **Strict Network Ingress**: Security Groups restrict SSH (`22`) and management traffic to an explicit `/32` CIDR block; PostgreSQL (`5432`) and Redis (`6379`) are bound strictly to internal Docker networks and never exposed publicly.
 - **Prebuilt GHCR Images & 2 GB Swap**: `docker-compose.prod.yml` pulls prebuilt container images directly from GitHub Container Registry (`ghcr.io`) instead of compiling on the instance, while `user_data.sh.tpl` configures a 2 GB swapfile so even a Free-Tier `t3.micro` (1 GB RAM) runs smoothly.
 - **Production Auth Gate**: Setting `ENVIRONMENT=production` requires valid JWT authentication on all `/api/*` endpoints and returns `403 Forbidden` on demo role-switching routes.
-- **HTTPS / TLS**: Run `./scripts/setup-https.sh <your-domain> <your-email>` on EC2 to provision Let's Encrypt certificates via Certbot and enable HSTS in Nginx.
+- **Static Elastic IP (`aws_eip`) & HTTPS / TLS**: Terraform attaches a persistent Elastic IP so DNS never breaks across restarts; run `./scripts/setup-https.sh <your-domain> <your-email>` on EC2 to provision Let's Encrypt certificates via Certbot and enable HSTS in Nginx.
 - **Secret Hygiene**: `.env`, `terraform.tfvars`, `*.tfstate`, `*.pem`, `*.key`, and local SQLite databases are excluded via `.gitignore`.
+
+### Deploying to Kubernetes (Helm Chart)
+
+CloudOps Portal also ships with a hardened Helm chart (`helm/cloudops-portal/`) including non-root `securityContext`, liveness/readiness probes, `HorizontalPodAutoscaler`, TLS Ingress with WebSocket support, and `NetworkPolicy`:
+
+```bash
+helm upgrade --install cloudops ./helm/cloudops-portal \
+  --namespace cloudops --create-namespace \
+  --set ingress.host=cloudops.yourdomain.com
+```
+
+---
+
+## Architecture Decision Records (ADRs)
+
+Key engineering trade-offs are documented in [`docs/adr/`](./docs/adr/):
+- [ADR-001: Keyless GitHub Actions Deployment via AWS OIDC & SSM](./docs/adr/001-keyless-oidc-ssm-over-ssh.md)
+- [ADR-002: Prebuilt GHCR Container Images & 2 GB Swap on Free-Tier EC2](./docs/adr/002-ghcr-prebuilt-images-and-swap.md)
+- [ADR-003: Strict Production Auth Gate & RBAC](./docs/adr/003-production-auth-gate-and-rbac.md)
+- [ADR-004: Observability Stack — Prometheus, Correlation IDs & WebSockets](./docs/adr/004-observability-prometheus-websocket.md)
 
 ---
 

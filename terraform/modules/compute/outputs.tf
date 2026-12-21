@@ -7,5 +7,5 @@ output "instance_arn" {
 }
 
 output "public_ip" {
-  value = aws_instance.cloudops.public_ip
+  value = aws_eip.cloudops.public_ip
 }

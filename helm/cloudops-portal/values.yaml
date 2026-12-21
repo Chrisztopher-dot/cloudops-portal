@@ -1,0 +1,57 @@
+global:
+  environment: production
+  awsRegion: eu-north-1
+
+backend:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/chrisztopher-dot/cloudops-portal/cloudops-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 8000
+  env:
+    MOCK_AWS: "true"
+    AUTO_SEED: "true"
+    ALLOW_DEMO_SWITCH: "false"
+    REQUIRE_AUTH_FOR_READS: "true"
+  existingSecret: "cloudops-portal-secrets"
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 512Mi
+  autoscaling:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 6
+    targetCPUUtilizationPercentage: 70
+
+frontend:
+  replicaCount: 2
+  image:
+    repository: ghcr.io/chrisztopher-dot/cloudops-portal/cloudops-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  service:
+    port: 80
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      cpu: 200m
+      memory: 128Mi
+
+ingress:
+  enabled: true
+  className: nginx
+  host: cloudops.example.com
+  tls:
+    enabled: true
+    secretName: cloudops-portal-tls
+
+networkPolicy:
+  enabled: true
