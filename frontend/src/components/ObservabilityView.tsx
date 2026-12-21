@@ -27,6 +27,7 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "../api/client";
+import { useI18n } from "../i18n/I18nContext";
 import type { AlertWebhook, AwsOverview, ChaosState, HostMetrics, MonitoredEndpoint } from "../types";
 import { ConfirmModal } from "./ConfirmModal";
 import { ModuleSkeleton } from "./Skeletons";
@@ -79,6 +80,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
   const [chaosLatency, setChaosLatency] = useState(850);
   const [confirmOutage, setConfirmOutage] = useState(false);
   const { addToast } = useToast();
+  const { t } = useI18n();
 
   const loadAll = useCallback(async () => {
     try {
@@ -243,7 +245,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
         <div className="kpi-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Host CPU ({host?.cpu_cores ?? 0} vCPU)
+              {t("obs.hostCpu")} ({host?.cpu_cores ?? 0} vCPU)
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400 ring-1 ring-sky-500/25">
               <Cpu className="h-4 w-4" />
@@ -277,7 +279,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
         <div className="kpi-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              RAM-användning
+              {t("obs.ramUsage")}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/15 text-emerald-400 ring-1 ring-emerald-500/25">
               <MemoryStick className="h-4 w-4" />
@@ -305,7 +307,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
         <div className="kpi-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Diskvolym (/)
+              {t("obs.diskVolume")}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400 ring-1 ring-violet-500/25">
               <HardDrive className="h-4 w-4" />
@@ -330,7 +332,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
         <div className="kpi-card p-5">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Uptime & Nätverk
+              {t("obs.uptimeNet")}
             </span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/25">
               <Activity className="h-4 w-4" />
@@ -362,10 +364,8 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
         <div className="panel-card p-5 xl:col-span-2">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-white">Realtidslatens (ms) per Endpoint</h2>
-              <p className="text-xs text-slate-400">
-                Uppdateras löpande från probes och Prometheus-telemetri
-              </p>
+              <h2 className="text-base font-semibold text-white">{t("obs.latencyTitle")}</h2>
+              <p className="text-xs text-slate-400">{t("obs.latencySub")}</p>
             </div>
             <button
               onClick={handleProbe}
@@ -373,7 +373,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
               className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/25 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${probing ? "animate-spin" : ""}`} />
-              Kör live-probe
+              {t("obs.runProbe")}
             </button>
           </div>
           <div className="h-72 w-full">
@@ -435,7 +435,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
                     : "bg-emerald-500/15 text-emerald-300 border border-emerald-500/30"
                 }`}
               >
-                {chaos?.active ? `AKTIV: ${chaos.mode}` : "NORMAL DRIFT"}
+                {chaos?.active ? `${t("obs.chaosActive")}: ${chaos.mode}` : t("obs.normalOps")}
               </span>
             </div>
             <p className="mt-2 text-xs text-slate-400">
@@ -446,7 +446,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
             <div className="mt-4 space-y-3">
               <div>
                 <div className="flex justify-between text-xs text-slate-300">
-                  <span>Injicerad latens</span>
+                  <span>{t("obs.injectedLatency")}</span>
                   <span className="font-mono text-amber-300">+{chaosLatency} ms</span>
                 </div>
                 <input
@@ -466,21 +466,21 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
                   className="flex items-center justify-center gap-2 rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25"
                 >
                   <Zap className="h-4 w-4" />
-                  Trigga latensspik (+{chaosLatency} ms)
+                  {t("obs.triggerLatency")} (+{chaosLatency} ms)
                 </button>
                 <button
                   onClick={() => setConfirmOutage(true)}
                   className="flex items-center justify-center gap-2 rounded-lg border border-rose-500/40 bg-rose-500/15 px-3 py-2 text-xs font-semibold text-rose-200 hover:bg-rose-500/25"
                 >
                   <AlertTriangle className="h-4 w-4" />
-                  Simulera driftstörning (HTTP 503)
+                  {t("obs.triggerOutage")}
                 </button>
                 {chaos?.active && (
                   <button
                     onClick={() => triggerChaos("none")}
                     className="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white hover:bg-emerald-500"
                   >
-                    Återställ normal drift
+                    {t("obs.restoreNormal")}
                   </button>
                 )}
               </div>
@@ -504,15 +504,15 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
       <div className="panel-card p-5">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-white">Övervakade Endpoints & HTTP-status</h2>
-            <p className="text-xs text-slate-400">Konfigurerbara hälsokontroller sparade i PostgreSQL</p>
+            <h2 className="text-base font-semibold text-white">{t("obs.endpointsTitle")}</h2>
+            <p className="text-xs text-slate-400">{t("obs.endpointsSub")}</p>
           </div>
           <button
             onClick={() => setShowAdd((v) => !v)}
             className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500"
           >
             <Plus className="h-3.5 w-3.5" />
-            Lägg till endpoint
+            {t("obs.addEndpoint")}
           </button>
         </div>
 
@@ -642,7 +642,9 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <Server className="h-4 w-4 text-sky-400" />
-              <h2 className="text-base font-semibold text-white">AWS EC2-instanser ({aws?.region})</h2>
+              <h2 className="text-base font-semibold text-white">
+                {t("obs.ec2Title")} ({aws?.region})
+              </h2>
             </div>
             <span className="rounded-md border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-300">
               Källa: {aws?.source === "aws_live" ? "AWS Live (boto3)" : "Mock Fallback"}
@@ -763,7 +765,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
         <div className="panel-card p-5">
           <div className="mb-4 flex items-center gap-2">
             <Cloud className="h-4 w-4 text-amber-400" />
-            <h2 className="text-base font-semibold text-white">CloudWatch-larm</h2>
+            <h2 className="text-base font-semibold text-white">{t("obs.alarmsTitle")}</h2>
           </div>
           <div className="space-y-3">
             {aws?.alarms.map((alarm) => (
@@ -802,7 +804,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
       {servicesHealth.length > 0 && (
         <div className="panel-card p-4">
           <div className="mb-3 flex items-center justify-between">
-            <span className="section-kicker">Platform & Service Health</span>
+            <span className="section-kicker">{t("obs.serviceHealth")}</span>
             <span className="font-mono text-[10px] text-emerald-400">
               {servicesHealth.filter((s) => s.status === "UP").length}/{servicesHealth.length} ACTIVE
             </span>
@@ -834,10 +836,8 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
           <div className="flex items-center gap-2">
             <Bell className="h-4 w-4 text-sky-400" />
             <div>
-              <h2 className="text-base font-semibold text-white">Alerting Webhooks (Slack / Teams / PagerDuty)</h2>
-              <p className="text-xs text-slate-400">
-                Utlöses automatiskt vid Chaos-simulering, P1-incidenter och Auto-Remediation
-              </p>
+              <h2 className="text-base font-semibold text-white">{t("obs.webhooksTitle")}</h2>
+              <p className="text-xs text-slate-400">{t("obs.webhooksSub")}</p>
             </div>
           </div>
           <button
@@ -845,7 +845,7 @@ export const ObservabilityView: React.FC<Props> = ({ onChaosChange, userRole, aw
             className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/25"
           >
             <Send className="h-3.5 w-3.5" />
-            Skicka testlarm
+            {t("obs.sendTestAlert")}
           </button>
         </div>
 

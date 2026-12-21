@@ -1,5 +1,6 @@
 import React from "react";
 import { AlertTriangle } from "lucide-react";
+import { useI18n } from "../i18n/I18nContext";
 
 interface ConfirmModalProps {
   open: boolean;
@@ -15,11 +16,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   open,
   title,
   message,
-  confirmLabel = "Bekräfta",
+  confirmLabel,
   danger = true,
   onConfirm,
   onCancel,
 }) => {
+  const { t } = useI18n();
   if (!open) return null;
 
   return (
@@ -46,7 +48,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onCancel}
             className="rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2 font-medium text-slate-300 hover:bg-slate-800 hover:text-white"
           >
-            Avbryt
+            {t("common.cancel")}
           </button>
           <button
             onClick={onConfirm}
@@ -56,7 +58,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
                 : "bg-sky-600 hover:bg-sky-500 shadow-lg shadow-sky-600/20"
             }`}
           >
-            {confirmLabel}
+            {confirmLabel || t("common.confirm")}
           </button>
         </div>
       </div>

@@ -23,8 +23,11 @@ import {
 import { api, getAuthToken, setAuthToken } from "./api/client";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
 import { ExecutiveSummaryBar } from "./components/ExecutiveSummaryBar";
+import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { ModuleSkeleton } from "./components/Skeletons";
 import { useToast } from "./components/ToastContext";
+import { useI18n } from "./i18n/I18nContext";
+import { LANGUAGES } from "./i18n/translations";
 import type { AuthUser, ChaosState, HealthStatus, RoleType } from "./types";
 
 // Code-split each module for faster initial page load
@@ -54,76 +57,76 @@ type ModuleKey = "observability" | "topology" | "finops" | "iac" | "incidents" |
 
 interface NavItem {
   key: ModuleKey;
-  label: string;
-  short: string;
-  subtitle: string;
-  group: "Monitoring & Cloud" | "Platform & Delivery" | "Governance & Audit";
+  labelKey: string;
+  shortKey: string;
+  subtitleKey: string;
+  groupKey: "nav.group.monitoring" | "nav.group.platform" | "nav.group.governance";
   icon: React.ComponentType<{ className?: string }>;
 }
 
 const NAV_ITEMS: NavItem[] = [
   {
     key: "observability",
-    label: "Live Observability & AWS",
-    short: "Observability",
-    subtitle: "Realtidstelemetri, HTTP-probes, EC2/CloudWatch och Chaos Engineering",
-    group: "Monitoring & Cloud",
+    labelKey: "nav.observability",
+    shortKey: "nav.observability.short",
+    subtitleKey: "nav.observability.sub",
+    groupKey: "nav.group.monitoring",
     icon: Activity,
   },
   {
     key: "topology",
-    label: "VPC Topology & Drift",
-    short: "Topology/Drift",
-    subtitle: "Interaktiv nätverksarkitektur och Terraform state drift-detektering",
-    group: "Monitoring & Cloud",
+    labelKey: "nav.topology",
+    shortKey: "nav.topology.short",
+    subtitleKey: "nav.topology.sub",
+    groupKey: "nav.group.monitoring",
     icon: Network,
   },
   {
     key: "finops",
-    label: "Cloud FinOps & Costs",
-    short: "FinOps",
-    subtitle: "AWS Cost Explorer, månadsprognos och Idle Resource-optimering",
-    group: "Monitoring & Cloud",
+    labelKey: "nav.finops",
+    shortKey: "nav.finops.short",
+    subtitleKey: "nav.finops.sub",
+    groupKey: "nav.group.monitoring",
     icon: DollarSign,
   },
   {
     key: "iac",
-    label: "Self-Service IaC Generator",
-    short: "IaC Blueprints",
-    subtitle: "Generera härdad, modulär Terraform-kod för Dev, Staging och Prod",
-    group: "Platform & Delivery",
+    labelKey: "nav.iac",
+    shortKey: "nav.iac.short",
+    subtitleKey: "nav.iac.sub",
+    groupKey: "nav.group.platform",
     icon: Layers,
   },
   {
     key: "incidents",
-    label: "Incidents, SLA & Runbooks",
-    short: "ITSM / SLA",
-    subtitle: "Ärendehantering med SLA-nedräkning och Markdown Post-mortems",
-    group: "Platform & Delivery",
+    labelKey: "nav.incidents",
+    shortKey: "nav.incidents.short",
+    subtitleKey: "nav.incidents.sub",
+    groupKey: "nav.group.platform",
     icon: Siren,
   },
   {
     key: "security",
-    label: "Cloud Security Auditor",
-    short: "Compliance",
-    subtitle: "Automatiserade AWS-kontroller, Readiness Score och Auto-Remediation",
-    group: "Governance & Audit",
+    labelKey: "nav.security",
+    shortKey: "nav.security.short",
+    subtitleKey: "nav.security.sub",
+    groupKey: "nav.group.governance",
     icon: ShieldCheck,
   },
   {
     key: "audit",
-    label: "System Logs & Audit Trail",
-    short: "Audit Logs",
-    subtitle: "Spårbar revisionslogg med Correlation IDs och RBAC-aktörer",
-    group: "Governance & Audit",
+    labelKey: "nav.audit",
+    shortKey: "nav.audit.short",
+    subtitleKey: "nav.audit.sub",
+    groupKey: "nav.group.governance",
     icon: ScrollText,
   },
 ];
 
-const NAV_GROUPS: NavItem["group"][] = [
-  "Monitoring & Cloud",
-  "Platform & Delivery",
-  "Governance & Audit",
+const NAV_GROUPS: NavItem["groupKey"][] = [
+  "nav.group.monitoring",
+  "nav.group.platform",
+  "nav.group.governance",
 ];
 
 const ROLE_BADGE: Record<RoleType, string> = {
@@ -149,6 +152,7 @@ export default function App() {
   const [loginPassword, setLoginPassword] = useState("cloudops");
   const [loginError, setLoginError] = useState<string | null>(null);
   const { addToast } = useToast();
+  const { setLang, t } = useI18n();
 
   // Global Cmd+K / Ctrl+K shortcut
   useEffect(() => {
@@ -223,65 +227,71 @@ export default function App() {
     () => [
       ...NAV_ITEMS.map((item) => ({
         id: `nav-${item.key}`,
-        label: `Gå till ${item.label}`,
-        category: "Navigering",
-        hint: item.subtitle,
+        label: t(item.labelKey),
+        category: "Navigation",
+        hint: t(item.subtitleKey),
         onSelect: () => setActiveModule(item.key),
+      })),
+      ...LANGUAGES.map((opt) => ({
+        id: `lang-${opt.code}`,
+        label: `${opt.flag} ${opt.label}`,
+        category: t("sidebar.language"),
+        hint: `Switch interface language to ${opt.label}`,
+        onSelect: () => {
+          setLang(opt.code);
+          addToast("info", `${opt.flag} ${opt.label}`, `${t("sidebar.language")}: ${opt.label}`);
+        },
       })),
       {
         id: "act-probe",
-        label: "Kör live-probe på alla endpoints",
-        category: "Snabbåtgärd",
-        hint: "Uppdaterar svarstider & HTTP-status",
+        label: t("obs.runProbe"),
+        category: "Action",
         onSelect: async () => {
           try {
             const res = await api.probeEndpoints();
             setRefreshSignal((s) => s + 1);
-            addToast("success", "Live-probe slutförd", `${res.probed} endpoints kontrollerade.`);
+            addToast("success", "Live probe complete", `${res.probed} endpoints checked.`);
           } catch (err) {
-            addToast("error", "Probe misslyckades", err instanceof Error ? err.message : "");
+            addToast("error", "Probe failed", err instanceof Error ? err.message : "");
           }
         },
       },
       {
         id: "act-scan",
-        label: "Kör säkerhetsskanning (Compliance Audit)",
-        category: "Snabbåtgärd",
-        hint: "Utvärderar AWS Security Groups, EBS & IMDSv2",
+        label: t("sec.runScan"),
+        category: "Action",
         onSelect: async () => {
           try {
             const res = await api.getSecurityAudit(true);
             setRefreshSignal((s) => s + 1);
             setActiveModule("security");
-            addToast("info", `Säkerhetsskanning klar: ${res.score}%`, `${res.summary.passed} godkända, ${res.summary.failed} underkända.`);
+            addToast("info", `Security Score: ${res.score}%`, `${res.summary.passed} passed, ${res.summary.failed} failed.`);
           } catch (err) {
-            addToast("error", "Skanning misslyckades", err instanceof Error ? err.message : "");
+            addToast("error", "Scan failed", err instanceof Error ? err.message : "");
           }
         },
       },
       {
         id: "act-webhook",
-        label: "Skicka testlarm till Webhooks (Slack/Teams)",
-        category: "Snabbåtgärd",
-        hint: "Kräver SRE eller Admin",
+        label: t("obs.sendTestAlert"),
+        category: "Action",
         onSelect: async () => {
           try {
             const res = await api.sendTestAlert();
-            addToast("success", "Testlarm skickat", `${res.sent} webhook-kanal(er) notifierade.`);
+            addToast("success", "Test alert sent", `${res.sent} webhook(s) notified.`);
           } catch (err) {
-            addToast("error", "Testlarm blockerat", err instanceof Error ? err.message : "");
+            addToast("error", "Test alert blocked", err instanceof Error ? err.message : "");
           }
         },
       },
       ...(["admin", "sre", "viewer"] as RoleType[]).map((role) => ({
         id: `role-${role}`,
-        label: `Växla RBAC-roll till ${role.toUpperCase()}`,
+        label: `RBAC → ${role.toUpperCase()}`,
         category: "RBAC",
-        hint: "Utfärdar ny signerad JWT-token",
         onSelect: () => switchRole(role),
       })),
     ],
-    [addToast]
+    [addToast, setLang, t]
   );
 
   const currentNav = NAV_ITEMS.find((n) => n.key === activeModule) || NAV_ITEMS[0];
@@ -344,21 +354,22 @@ export default function App() {
 
         {/* Grouped Navigation */}
         <nav className="flex-1 space-y-5 px-2.5 py-4">
-          {NAV_GROUPS.map((group) => (
-            <div key={group}>
+          {NAV_GROUPS.map((groupKey) => (
+            <div key={groupKey}>
               {!sidebarCollapsed && (
                 <div className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                  {group}
+                  {t(groupKey)}
                 </div>
               )}
               <div className="space-y-0.5">
-                {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+                {NAV_ITEMS.filter((item) => item.groupKey === groupKey).map((item) => {
                   const Icon = item.icon;
                   const active = activeModule === item.key;
+                  const itemLabel = t(item.labelKey);
                   return (
                     <button
                       key={item.key}
-                      title={sidebarCollapsed ? item.label : undefined}
+                      title={sidebarCollapsed ? itemLabel : undefined}
                       onClick={() => setActiveModule(item.key)}
                       className={`group relative flex w-full items-center rounded-xl py-2.5 text-left text-xs font-medium transition-all ${
                         sidebarCollapsed ? "justify-center px-2" : "gap-3 px-3"
@@ -378,7 +389,7 @@ export default function App() {
                       />
                       {!sidebarCollapsed && (
                         <div className="flex min-w-0 flex-1 items-center justify-between gap-2">
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate">{itemLabel}</span>
                           {item.key === "observability" && (
                             <span className="flex items-center gap-1 rounded-full bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-emerald-300">
                               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
@@ -482,7 +493,7 @@ export default function App() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="truncate text-sm font-bold tracking-tight text-white sm:text-base">
-                  {currentNav.label}
+                  {t(currentNav.labelKey)}
                 </h1>
                 {chaos?.active && (
                   <span className="inline-flex items-center gap-1 rounded-full border border-rose-500/50 bg-rose-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-rose-200 animate-pulse">
@@ -491,18 +502,19 @@ export default function App() {
                   </span>
                 )}
               </div>
-              <p className="hidden text-xs text-slate-400 md:block">{currentNav.subtitle}</p>
+              <p className="hidden text-xs text-slate-400 md:block">{t(currentNav.subtitleKey)}</p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] sm:gap-2">
+            <LanguageSwitcher />
             <button
               onClick={() => setPaletteOpen(true)}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 text-slate-300 transition hover:border-sky-500/50 hover:text-white"
-              title={`Öppna Command Palette (${isMac ? "⌘K" : "Ctrl+K"})`}
+              title={`Command Palette (${isMac ? "⌘K" : "Ctrl+K"})`}
             >
               <Search className="h-3.5 w-3.5 text-sky-400" />
-              <span className="hidden md:inline">Kommandon</span>
+              <span className="hidden md:inline">{t("header.commands")}</span>
               <kbd className="hidden rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 sm:inline">
                 {isMac ? "⌘K" : "Ctrl+K"}
               </kbd>
@@ -574,7 +586,7 @@ export default function App() {
                 }`}
               >
                 <Icon className={`h-3.5 w-3.5 ${active ? "text-sky-400" : "text-slate-500"}`} />
-                {item.short}
+                {t(item.shortKey)}
               </button>
             );
           })}
@@ -634,7 +646,7 @@ export default function App() {
               }`}
             >
               <Icon className={`h-4 w-4 ${active ? "text-sky-400" : "text-slate-500"}`} />
-              <span className="truncate max-w-[64px]">{item.short.split("/")[0]}</span>
+              <span className="truncate max-w-[64px]">{t(item.shortKey)}</span>
             </button>
           );
         })}
@@ -670,13 +682,13 @@ export default function App() {
             </div>
 
             <div className="flex-1 space-y-5 p-3">
-              {NAV_GROUPS.map((group) => (
-                <div key={group}>
+              {NAV_GROUPS.map((groupKey) => (
+                <div key={groupKey}>
                   <div className="mb-1.5 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">
-                    {group}
+                    {t(groupKey)}
                   </div>
                   <div className="space-y-1">
-                    {NAV_ITEMS.filter((item) => item.group === group).map((item) => {
+                    {NAV_ITEMS.filter((item) => item.groupKey === groupKey).map((item) => {
                       const Icon = item.icon;
                       const active = activeModule === item.key;
                       return (
@@ -693,7 +705,7 @@ export default function App() {
                           }`}
                         >
                           <Icon className={`h-4 w-4 ${active ? "text-sky-400" : "text-slate-500"}`} />
-                          <span>{item.label}</span>
+                          <span>{t(item.labelKey)}</span>
                         </button>
                       );
                     })}

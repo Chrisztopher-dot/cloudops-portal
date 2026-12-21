@@ -14,6 +14,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { api } from "../api/client";
+import { useI18n } from "../i18n/I18nContext";
 import type { SecurityAuditReport } from "../types";
 import { exportComplianceReportMarkdown } from "../utils/export";
 import { ConfirmModal } from "./ConfirmModal";
@@ -37,6 +38,7 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
   const [pendingRemediate, setPendingRemediate] = useState<{ ruleId: string; title: string } | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { addToast } = useToast();
+  const { t } = useI18n();
 
   const runScan = useCallback(async (logScan = false) => {
     setScanning(true);
@@ -166,20 +168,17 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
             </div>
           </div>
           <div>
-            <h2 className="text-lg font-bold tracking-tight text-white">Cloud Security & Compliance Auditor</h2>
-            <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-400">
-              Automatiserad AWS-policykontroll (EC2, Security Groups, EBS, IMDSv2, CloudTrail) + manuell
-              efterlevnadschecklista med One-Click Auto-Remediation.
-            </p>
+            <h2 className="text-lg font-bold tracking-tight text-white">{t("sec.title")}</h2>
+            <p className="mt-1 max-w-xl text-xs leading-relaxed text-slate-400">{t("sec.sub")}</p>
             <div className="mt-3 flex flex-wrap gap-2.5 font-mono text-xs">
               <span className="rounded-lg border border-emerald-500/30 bg-emerald-500/12 px-2.5 py-1 text-emerald-300">
-                Godkända: {report?.summary.passed ?? 0}
+                {t("sec.passed")}: {report?.summary.passed ?? 0}
               </span>
               <span className="rounded-lg border border-rose-500/30 bg-rose-500/12 px-2.5 py-1 text-rose-300">
-                Underkända: {report?.summary.failed ?? 0}
+                {t("sec.failed")}: {report?.summary.failed ?? 0}
               </span>
               <span className="rounded-lg border border-amber-500/30 bg-amber-500/12 px-2.5 py-1 text-amber-300">
-                Varningar: {report?.summary.warnings ?? 0}
+                {t("sec.warnings")}: {report?.summary.warnings ?? 0}
               </span>
             </div>
           </div>
@@ -190,12 +189,12 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
             <button
               onClick={() => {
                 exportComplianceReportMarkdown(report);
-                addToast("success", "Compliance-rapport exporterad", "Nedladdad som Markdown (.md)");
+                addToast("success", "Compliance report exported", "Saved as Markdown (.md)");
               }}
               className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
             >
               <Download className="h-3.5 w-3.5" />
-              Exportera (.md)
+              {t("sec.exportMd")}
             </button>
           )}
           <button
@@ -204,7 +203,7 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
             className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 px-4 py-2.5 text-xs font-semibold text-white shadow-lg shadow-sky-500/20 transition hover:brightness-110 disabled:opacity-50"
           >
             <RefreshCw className={`h-4 w-4 ${scanning ? "animate-spin" : ""}`} />
-            Kör ny säkerhetsskanning
+            {t("sec.runScan")}
           </button>
         </div>
       </div>
@@ -213,7 +212,7 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
       <div className="panel-card p-5">
         <div className="mb-4 flex items-center gap-2">
           <ShieldAlert className="h-5 w-5 text-sky-400" />
-          <h3 className="text-base font-semibold text-white">Automatiserade AWS-säkerhetskontroller</h3>
+          <h3 className="text-base font-semibold text-white">{t("sec.autoTitle")}</h3>
         </div>
 
         <div className="space-y-3">
@@ -344,7 +343,7 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
       <div className="panel-card p-5">
         <div className="mb-4 flex items-center gap-2">
           <ShieldCheck className="h-5 w-5 text-emerald-400" />
-          <h3 className="text-base font-semibold text-white">Manuell Produktions- & Compliance-checklista</h3>
+          <h3 className="text-base font-semibold text-white">{t("sec.manualTitle")}</h3>
         </div>
 
         <div className="grid grid-cols-1 gap-3 md:grid-cols-2">

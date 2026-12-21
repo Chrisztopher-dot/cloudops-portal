@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { Command, CornerDownLeft, Search } from "lucide-react";
+import { useI18n } from "../i18n/I18nContext";
 
 export interface PaletteAction {
   id: string;
@@ -16,6 +17,7 @@ interface Props {
 }
 
 export const CommandPalette: React.FC<Props> = ({ open, onClose, actions }) => {
+  const { t } = useI18n();
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -78,7 +80,7 @@ export const CommandPalette: React.FC<Props> = ({ open, onClose, actions }) => {
               setQuery(e.target.value);
               setActiveIndex(0);
             }}
-            placeholder="Sök modul, kommando eller RBAC-roll..."
+            placeholder={t("palette.placeholder")}
             className="w-full bg-transparent text-sm text-white placeholder-slate-500 focus:outline-none"
           />
           <kbd className="rounded border border-slate-700 bg-slate-900 px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
@@ -89,7 +91,7 @@ export const CommandPalette: React.FC<Props> = ({ open, onClose, actions }) => {
         <div className="max-h-80 overflow-y-auto p-2">
           {filtered.length === 0 ? (
             <div className="py-8 text-center text-xs text-slate-500">
-              Inga matchande kommandon för "{query}"
+              {t("palette.empty")} "{query}"
             </div>
           ) : (
             filtered.map((item, idx) => (

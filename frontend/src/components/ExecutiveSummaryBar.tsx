@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Activity, ArrowUpRight, DollarSign, GitCompare, ShieldCheck, Siren } from "lucide-react";
 import { api } from "../api/client";
+import { useI18n } from "../i18n/I18nContext";
 
 type ModuleKey = "observability" | "topology" | "finops" | "iac" | "incidents" | "security" | "audit";
 
@@ -20,6 +21,7 @@ interface Props {
 }
 
 export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal }) => {
+  const { t } = useI18n();
   const [summary, setSummary] = useState<SummaryData | null>(null);
 
   useEffect(() => {
@@ -56,9 +58,9 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
   const pills = [
     {
       key: "observability" as ModuleKey,
-      label: "Endpoints",
+      label: t("exec.endpoints"),
       value: `${summary.endpointsUp}/${summary.endpointsTotal}`,
-      meta: allUp ? "Alla online" : "Driftstörning",
+      meta: allUp ? t("exec.allOnline") : t("exec.outage"),
       accent: allUp ? "text-emerald-300" : "text-rose-300",
       iconBg: allUp
         ? "bg-emerald-500/12 text-emerald-400 ring-emerald-500/25"
@@ -67,9 +69,9 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
     },
     {
       key: "security" as ModuleKey,
-      label: "Security Score",
+      label: t("exec.securityScore"),
       value: `${summary.securityScore}%`,
-      meta: summary.securityScore >= 80 ? "Godkänd nivå" : "Åtgärd krävs",
+      meta: summary.securityScore >= 80 ? t("exec.passing") : t("exec.actionRequired"),
       accent:
         summary.securityScore >= 80
           ? "text-emerald-300"
@@ -84,9 +86,9 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
     },
     {
       key: "topology" as ModuleKey,
-      label: "IaC Drift",
-      value: summary.drifts === 0 ? "In Sync" : `${summary.drifts} drifts`,
-      meta: summary.drifts === 0 ? "Terraform synkad" : "ClickOps avvikelse",
+      label: t("exec.iacDrift"),
+      value: summary.drifts === 0 ? t("exec.inSync") : `${summary.drifts} drifts`,
+      meta: summary.drifts === 0 ? t("exec.tfSynced") : t("exec.clickopsDrift"),
       accent: summary.drifts === 0 ? "text-emerald-300" : "text-amber-300",
       iconBg:
         summary.drifts === 0
@@ -96,9 +98,9 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
     },
     {
       key: "incidents" as ModuleKey,
-      label: "Aktiva P1/P2",
+      label: t("exec.activeP1P2"),
       value: String(summary.activeP1P2),
-      meta: summary.activeP1P2 > 0 ? "Aktiv SLA-klocka" : "Inga kritiska",
+      meta: summary.activeP1P2 > 0 ? t("exec.activeSla") : t("exec.noCritical"),
       accent: summary.activeP1P2 > 0 ? "text-rose-300" : "text-emerald-300",
       iconBg:
         summary.activeP1P2 > 0
@@ -108,9 +110,9 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
     },
     {
       key: "finops" as ModuleKey,
-      label: "EOM Prognos",
+      label: t("exec.eomForecast"),
       value: `$${Math.round(summary.forecastUsd).toLocaleString()}`,
-      meta: `av $${summary.budgetUsd.toLocaleString()} budget`,
+      meta: `$${summary.budgetUsd.toLocaleString()} ${t("exec.ofBudget")}`,
       accent: "text-sky-300",
       iconBg: "bg-sky-500/12 text-sky-400 ring-sky-500/25",
       icon: DollarSign,

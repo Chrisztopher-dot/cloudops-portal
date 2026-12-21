@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { Check, Code2, Copy, Download, FileCode, Layers, ShieldCheck, Sparkles } from "lucide-react";
 import { api } from "../api/client";
+import { useI18n } from "../i18n/I18nContext";
 import type { IaCBlueprintRequest, IaCBlueprintResponse } from "../types";
 
 const DEFAULT_REQ: IaCBlueprintRequest = {
@@ -104,6 +105,7 @@ export const IacGeneratorView: React.FC = () => {
   const [copied, setCopied] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { t } = useI18n();
 
   const generate = async (payload: IaCBlueprintRequest) => {
     setLoading(true);
@@ -161,8 +163,8 @@ export const IacGeneratorView: React.FC = () => {
         <div className="mb-4 flex items-center gap-2">
           <Layers className="h-5 w-5 text-sky-400" />
           <div>
-            <h2 className="text-base font-semibold text-white">Self-Service IaC Blueprint</h2>
-            <p className="text-xs text-slate-400">Generera valideringsbar, produktionsklar Terraform-kod</p>
+            <h2 className="text-base font-semibold text-white">{t("iac.title")}</h2>
+            <p className="text-xs text-slate-400">{t("iac.sub")}</p>
           </div>
         </div>
 
@@ -326,7 +328,7 @@ export const IacGeneratorView: React.FC = () => {
             className="flex w-full items-center justify-center gap-2 rounded-lg bg-sky-600 px-4 py-2.5 text-xs font-semibold text-white hover:bg-sky-500 disabled:opacity-50"
           >
             <Sparkles className="h-4 w-4" />
-            {loading ? "Genererar Terraform..." : "Generera Terraform-blueprint"}
+            {loading ? t("iac.generating") : t("iac.generate")}
           </button>
         </form>
 
@@ -377,7 +379,7 @@ export const IacGeneratorView: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-slate-700"
             >
               {copied ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Copy className="h-3.5 w-3.5" />}
-              {copied ? "Kopierad" : "Kopiera"}
+              {copied ? t("iac.copied") : t("iac.copy")}
             </button>
             <button
               onClick={handleDownloadSingle}
@@ -391,7 +393,7 @@ export const IacGeneratorView: React.FC = () => {
               className="inline-flex items-center gap-1.5 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
             >
               <Download className="h-3.5 w-3.5" />
-              Ladda ner .zip
+              {t("iac.downloadZip")}
             </button>
           </div>
         </div>

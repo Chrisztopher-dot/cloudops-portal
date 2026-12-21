@@ -9,6 +9,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { api } from "../api/client";
+import { useI18n } from "../i18n/I18nContext";
 import type { Incident, IncidentPriority, IncidentStatus, PostMortem } from "../types";
 
 const PRIORITY_STYLES: Record<IncidentPriority, string> = {
@@ -120,6 +121,7 @@ function renderSimpleMarkdown(md: string): React.ReactNode {
 }
 
 export const IncidentsView: React.FC = () => {
+  const { t } = useI18n();
   const [subTab, setSubTab] = useState<"incidents" | "postmortems">("incidents");
   const [incidents, setIncidents] = useState<Incident[]>([]);
   const [postmortems, setPostmortems] = useState<PostMortem[]>([]);
@@ -244,7 +246,7 @@ export const IncidentsView: React.FC = () => {
             }`}
           >
             <AlertCircle className="h-3.5 w-3.5" />
-            Incidenter & SLA ({incidents.length})
+            {t("inc.tabIncidents")} ({incidents.length})
           </button>
           <button
             onClick={() => setSubTab("postmortems")}
@@ -253,7 +255,7 @@ export const IncidentsView: React.FC = () => {
             }`}
           >
             <BookOpen className="h-3.5 w-3.5" />
-            Post-mortems & Runbooks ({postmortems.length})
+            {t("inc.tabRunbooks")} ({postmortems.length})
           </button>
         </div>
 
@@ -263,7 +265,7 @@ export const IncidentsView: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-500"
           >
             <Plus className="h-4 w-4" />
-            Ny incident
+            {t("inc.newIncident")}
           </button>
         ) : (
           <button
@@ -271,7 +273,7 @@ export const IncidentsView: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg bg-sky-600 px-3.5 py-2 text-xs font-semibold text-white hover:bg-sky-500"
           >
             <Plus className="h-4 w-4" />
-            Nytt dokument (Markdown)
+            {t("inc.newDoc")}
           </button>
         )}
       </div>
@@ -352,7 +354,7 @@ export const IncidentsView: React.FC = () => {
             <div className="relative flex-1 min-w-[200px]">
               <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
               <input
-                placeholder="Sök ärende, nyckel (INC-...) eller tjänst..."
+                placeholder={t("inc.searchPlaceholder")}
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 className="w-full rounded-lg border border-slate-800 bg-slate-950 py-2 pl-8 pr-3 text-white"

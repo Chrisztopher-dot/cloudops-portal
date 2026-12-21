@@ -11,6 +11,7 @@ import {
   YAxis,
 } from "recharts";
 import { api } from "../api/client";
+import { useI18n } from "../i18n/I18nContext";
 import type { FinOpsOverview } from "../types";
 import { exportFinOpsCsv } from "../utils/export";
 import { ModuleSkeleton } from "./Skeletons";
@@ -21,6 +22,7 @@ export const FinOpsView: React.FC = () => {
   const [data, setData] = useState<FinOpsOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
   const { addToast } = useToast();
+  const { t } = useI18n();
 
   useEffect(() => {
     api
@@ -47,7 +49,7 @@ export const FinOpsView: React.FC = () => {
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="kpi-card p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Month-to-Date (MTD)</span>
+            <span>{t("fin.mtd")}</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400 ring-1 ring-sky-500/25">
               <DollarSign className="h-4 w-4" />
             </div>
@@ -75,7 +77,7 @@ export const FinOpsView: React.FC = () => {
 
         <div className="kpi-card p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Prognos (End-of-Month)</span>
+            <span>{t("fin.forecast")}</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/15 text-amber-400 ring-1 ring-amber-500/25">
               <TrendingUp className="h-4 w-4" />
             </div>
@@ -92,7 +94,7 @@ export const FinOpsView: React.FC = () => {
 
         <div className="kpi-card border-emerald-500/35 bg-emerald-950/20 p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
-            <span>Möjlig besparing / mån</span>
+            <span>{t("fin.savings")}</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/30">
               <PiggyBank className="h-4 w-4" />
             </div>
@@ -107,7 +109,7 @@ export const FinOpsView: React.FC = () => {
 
         <div className="kpi-card p-5">
           <div className="flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            <span>Kostnad per miljö</span>
+            <span>{t("fin.costByEnv")}</span>
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-500/15 text-violet-400 ring-1 ring-violet-500/25">
               <Zap className="h-4 w-4" />
             </div>
@@ -129,8 +131,8 @@ export const FinOpsView: React.FC = () => {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div className="panel-card p-5 xl:col-span-2">
           <div className="mb-4">
-            <h2 className="text-base font-semibold text-white">Daglig AWS-kostnad per tjänst (14 dagar, USD)</h2>
-            <p className="text-xs text-slate-400">AWS Cost Explorer-analys för EC2, RDS, NAT/Nätverk & Storage</p>
+            <h2 className="text-base font-semibold text-white">{t("fin.chartTitle")}</h2>
+            <p className="text-xs text-slate-400">{t("fin.chartSub")}</p>
           </div>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
@@ -157,7 +159,7 @@ export const FinOpsView: React.FC = () => {
         </div>
 
         <div className="panel-card p-5">
-          <h2 className="mb-4 text-base font-semibold text-white">Kostnadsfördelning per tjänst</h2>
+          <h2 className="mb-4 text-base font-semibold text-white">{t("fin.breakdownTitle")}</h2>
           <div className="space-y-3">
             {data.service_breakdown.map((svc) => (
               <div key={svc.service} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
@@ -181,10 +183,8 @@ export const FinOpsView: React.FC = () => {
       <div className="panel-card p-5">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <h2 className="text-base font-semibold text-white">Idle Resource & Rightsizing Detector</h2>
-            <p className="text-xs text-slate-400">
-              Automatiskt identifierade överdimensionerade eller inaktiva AWS-resurser
-            </p>
+            <h2 className="text-base font-semibold text-white">{t("fin.idleTitle")}</h2>
+            <p className="text-xs text-slate-400">{t("fin.idleSub")}</p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-semibold text-emerald-300">

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Download, RefreshCw, ScrollText, Search } from "lucide-react";
 import { api } from "../api/client";
+import { useI18n } from "../i18n/I18nContext";
 import type { AuditLogEntry } from "../types";
 import { exportAuditLogsCsv, exportAuditLogsJson } from "../utils/export";
 import { useToast } from "./ToastContext";
@@ -19,6 +20,7 @@ export const AuditLogsView: React.FC = () => {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { addToast } = useToast();
+  const { t } = useI18n();
 
   const loadLogs = useCallback(async () => {
     setLoading(true);
@@ -47,10 +49,8 @@ export const AuditLogsView: React.FC = () => {
         <div className="flex items-center gap-2">
           <ScrollText className="h-5 w-5 text-sky-400" />
           <div>
-            <h2 className="text-base font-semibold text-white">System Logs & Audit Trail</h2>
-            <p className="text-xs text-slate-400">
-              Spårbar händelselogg från PostgreSQL över IaC-genereringar, incidenter, Chaos-övningar och skanningar
-            </p>
+            <h2 className="text-base font-semibold text-white">{t("audit.title")}</h2>
+            <p className="text-xs text-slate-400">{t("audit.sub")}</p>
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -80,7 +80,7 @@ export const AuditLogsView: React.FC = () => {
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 hover:bg-slate-700"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
-            Uppdatera
+            {t("audit.refresh")}
           </button>
         </div>
       </div>
@@ -95,7 +95,7 @@ export const AuditLogsView: React.FC = () => {
         <div className="relative flex-1 min-w-[220px]">
           <Search className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-slate-500" />
           <input
-            placeholder="Sök händelse, mål, aktör eller detaljer..."
+            placeholder={t("audit.searchPlaceholder")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="w-full rounded-lg border border-slate-800 bg-slate-950 py-2 pl-8 pr-3 text-white"
