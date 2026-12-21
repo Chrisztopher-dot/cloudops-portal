@@ -14,6 +14,7 @@ logs:
 
 test:
 	cd backend && pytest -v
+	cd frontend && npm test
 
 lint:
 	cd backend && ruff check app tests
