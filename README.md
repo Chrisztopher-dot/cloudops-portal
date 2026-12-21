@@ -1,179 +1,221 @@
 # CloudOps Portal — Enterprise Infrastructure & Platform Control Plane
 
-En produktionsnära, fullt containeriserad fullstack-plattform och kontrollpanel byggd för att demonstrera praktisk kompetens inom **IT-infrastruktur, nätverk, AWS, Infrastructure as Code (Terraform), Observability, FinOps och DevSecOps**.
+[![CI/CD & DevSecOps](https://github.com/Chrisztopher-dot/cloudops-portal/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Chrisztopher-dot/cloudops-portal/actions/workflows/ci-cd.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Async-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
+[![React 18](https://img.shields.io/badge/React-18%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
+[![Terraform](https://img.shields.io/badge/Terraform-Modular%20IaC-7B42BC?logo=terraform&logoColor=white)](https://www.terraform.io/)
+[![AWS EC2](https://img.shields.io/badge/AWS-EC2%20%7C%20VPC%20%7C%20IAM%20%7C%20SSM-FF9900?logo=amazonaws&logoColor=white)](https://aws.amazon.com/)
+[![Docker](https://img.shields.io/badge/Docker-Multi--Stage%20%2B%20GHCR-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
 
-![React](https://img.shields.io/badge/React-18-61DAFB?style=flat-square&logo=react&logoColor=black)
-![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=flat-square&logo=typescript&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=flat-square&logo=fastapi&logoColor=white)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Redis](https://img.shields.io/badge/Redis-7-DC382D?style=flat-square&logo=redis&logoColor=white)
-![Terraform](https://img.shields.io/badge/Terraform-Modular-7B42BC?style=flat-square&logo=terraform&logoColor=white)
-![AWS EC2](https://img.shields.io/badge/AWS-EC2%20%7C%20CloudWatch%20%7C%20IAM-FF9900?style=flat-square&logo=amazonaws&logoColor=white)
-![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?style=flat-square&logo=docker&logoColor=white)
-![Nginx](https://img.shields.io/badge/Nginx-Reverse%20Proxy-009639?style=flat-square&logo=nginx&logoColor=white)
-![Prometheus](https://img.shields.io/badge/Prometheus-Metrics-E6522C?style=flat-square&logo=prometheus&logoColor=white)
-![Grafana](https://img.shields.io/badge/Grafana-Provisioned-F46800?style=flat-square&logo=grafana&logoColor=white)
-![GitHub Actions](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?style=flat-square&logo=githubactions&logoColor=white)
+A production-oriented, containerized **Internal Developer Platform (IDP) & Cloud Operations Control Plane** designed to demonstrate end-to-end engineering across **IT infrastructure, networking, AWS, Terraform (IaC), observability, FinOps, and DevSecOps**.
 
----
-
-## Huvudfunktioner
-
-- **Live Infrastructure & Network Observability**: Realtidsströmning av systemtelemetri via **WebSockets** (`/ws/telemetry` + `psutil`), latensgrafer (Recharts), konfigurerbara HTTP-probes, live AWS EC2-instanser & CloudWatch-larm (`boto3` med `MOCK_AWS`-fallback), **Chaos Engineering**-simulering (latensspik / HTTP 503) samt Slack/Teams/PagerDuty-webhooks.
-- **VPC Topology & Terraform Drift Detection**: Interaktiv VPC-karta (Internet → IGW → Security Groups → Public/Private Subnets → EC2) med animerade trafiklinjer och realtidsjämförelse mellan önskat Terraform-läge och live AWS-resurser.
-- **Cloud FinOps & Cost Optimization**: 14-dagars kostnadstrend per tjänst (EC2, RDS, Network, Storage), budgetprognos, **Idle Resource & Rightsizing Detector** och CSV-export.
-- **Self-Service IaC & Blueprint Generator**: Interaktiv generator som skapar valideringsbar Terraform-kod (`main.tf`, `security.tf`, `variables.tf`) med HCL-syntaxmarkering, radnummer, kopiering och nedladdning som `.tf` eller `.zip`.
-- **Incident & Change Management (ITSM + SLA)**: PostgreSQL-backed ärendehantering (`P1–P4`, `Öppen`/`Pågår`/`Väntar`/`Löst`) med automatisk SLA-nedräkning samt Markdown-bibliotek för **Post-mortems & Runbooks**.
-- **Cloud Security & Compliance Auditor**: Automatiserade AWS-kontroller (SSH `0.0.0.0/0`, EBS-kryptering, Backup-taggar, HTTPS/HSTS, IMDSv2, CloudTrail), manuell checklista, animerad **Readiness Score (0–100%)**, **One-Click Auto-Remediation** (Dry-Run / Apply) och Markdown-rapportexport.
-- **System Logs & Audit Trail + RBAC**: Sökbar revisionslogg med `X-Request-ID` Correlation IDs, CSV/JSON-export, **JWT/RBAC** (`Admin`, `SRE`, `Viewer`), Command Palette (`Cmd+K` / `Ctrl+K`) samt egen Python-CLI (`./cli/cloudops.py`).
+Built with an **Obsidian Aurora Glass** dark-mode UI (responsive across desktop, tablet, and mobile PWA), real-time WebSocket telemetry, RBAC/JWT security, a companion Python CLI (`cloudops`), and a fully automated DevSecOps CI/CD pipeline with keyless AWS OIDC + SSM deployment.
 
 ---
 
-## Arkitekturdiagram
+## Core Modules & Capabilities
+
+1. **Live Observability & Chaos Engineering**
+   - Real-time endpoint health, HTTP status codes, and latency time-series via **Recharts** + live **WebSocket (`/ws/telemetry`)** streaming.
+   - Real host telemetry (CPU, RAM, disk) via `psutil`, plus live **AWS EC2 / CloudWatch** inventory via `boto3` (with automatic `MOCK_AWS=true` fallback for zero-credential local demos).
+   - **Chaos Engineering simulator**: inject latency spikes or downtime, observe Prometheus metrics & event logs react, and trigger outbound **Alerting Webhooks** (Slack / Discord / Microsoft Teams).
+
+2. **VPC Topology & Terraform Drift Detection**
+   - Interactive animated SVG network topology diagram (Internet Gateway → Public/Private Subnets → EC2 instances) with live health pulses.
+   - **Terraform Drift Detection** comparing live AWS state against expected IaC state, highlighting out-of-band console changes with remediation hints.
+
+3. **FinOps & Cloud Cost Explorer**
+   - Monthly AWS spend breakdown by service and environment (`Prod`, `Staging`, `Dev`), idle resource detection, and right-sizing savings recommendations.
+
+4. **Self-Service IaC & Blueprint Generator**
+   - Interactive infrastructure builder for environment, instance type, VPC layout (`Single-AZ` / `Multi-AZ`), snapshot backup policy, and network hardening.
+   - Real-time syntax-highlighted **Terraform (HCL)** generation split across `main.tf`, `security.tf`, and `variables.tf` with one-click copy or `.zip` bundle download.
+
+5. **Incident & Change Management (ITSM + SLA)**
+   - Full CRUD incident workflow backed by **PostgreSQL** (`P1–P4` priority, status transitions, automatic SLA deadline countdowns) plus **Markdown Post-Mortems & Runbooks**.
+
+6. **Cloud Security & Compliance Auditor**
+   - Automated AWS security posture checks (e.g., open SSH `0.0.0.0/0`, unencrypted EBS volumes, missing backup tags, IMDSv2 enforcement, HTTPS).
+   - Animated radial **Security Readiness Score (0–100%)**, exportable Markdown compliance report, **Dry-Run / One-Click Auto-Remediation**, and ready-to-use AWS CLI + Terraform (HCL) remediation snippets.
+
+7. **System Logs & Audit Trail**
+   - Searchable, filterable audit log capturing every mutation, security scan, IaC generation, and RBAC event with `X-Request-ID` correlation.
+
+8. **Platform Engineering Extras**
+   - **RBAC & JWT Authentication**: `admin`, `sre`, and `viewer` roles with a strict production auth gate (`ENVIRONMENT=production` enforces JWT on all `/api/*` endpoints and disables demo role switching).
+   - **Command Palette (`⌘K` / `Ctrl+K`)** and **5-Language Flag Switcher** (`🇬🇧 EN` default, `🇸🇪 SV`, `🇩🇪 DE`, `🇪🇸 ES`, `🇫🇷 FR`).
+   - **Companion CLI (`cli/cloudops.py`)**: inspect health, incidents, security scores, and trigger Chaos simulations directly from the terminal.
+
+---
+
+## Screenshots
+
+### Live Observability & Chaos Control Plane
+![Live Observability Dashboard](./docs/dashboard.png)
+
+### VPC Network Topology & Terraform Drift Detection
+![VPC Topology & Drift](./docs/topology-drift.png)
+
+### Self-Service Terraform (IaC) Blueprint Generator
+![Self-Service IaC Generator](./docs/iac-generator.png)
+
+### Cloud Security & Compliance Auditor
+![Cloud Security Auditor](./docs/security-auditor.png)
+
+---
+
+## Architecture
 
 ```mermaid
-flowchart TD
-    User["Användare (Desktop / Tablet / Mobil)"] -->|HTTPS / WSS| Nginx["Nginx Reverse Proxy\n(HSTS, CSP, Gzip, Rate Limit, Certbot)"]
-
-    Nginx -->|"/"| Frontend["React + TypeScript SPA\n(Vite, Tailwind, Recharts, PWA)"]
-    Nginx -->|"/api/* & /ws/*"| Backend["FastAPI Backend\n(Async Python, JWT/RBAC, psutil)"]
-
-    Backend --> Postgres[("PostgreSQL 16\n(Incidenter, Endpoints, Audit, Users)")]
-    Backend --> Redis[("Redis 7\n(Caching & Rate Limiting)")]
-    Backend -->|"boto3 (LIVE / MOCK)"| AWS["AWS Cloud\n(EC2, Security Groups, CloudWatch, Budgets)"]
-    Backend -->|Webhooks| Alerts["Slack / Teams / PagerDuty"]
-
-    Prometheus["Prometheus\n(/metrics scrape)"] -->|Scrape| Backend
-    Grafana["Grafana\n(Auto-provisioned Dashboard)"] --> Prometheus
+flowchart LR
+    User["User / Browser / CLI"] -->|HTTPS 443 / HTTP 80| Nginx["Nginx Reverse Proxy\n(HSTS, CSP, Rate Limit, Gzip)"]
+    Nginx -->|Static SPA| Frontend["React + TypeScript + Vite\n(Obsidian Aurora UI)"]
+    Nginx -->|/api & /ws/telemetry| Backend["FastAPI Async Backend\n(JWT/RBAC, WebSocket, /metrics)"]
+    Backend -->|SQLAlchemy Async + Alembic| Postgres[("PostgreSQL 16")]
+    Backend -->|Cache & Rate Limit| Redis[("Redis 7")]
+    Backend -->|boto3 IAM Role / MOCK_AWS| AWS["AWS APIs\n(EC2, CloudWatch, Cost Explorer)"]
+    Prometheus["Prometheus"] -->|Scrape /metrics| Backend
+    Grafana["Grafana"] -->|PromQL| Prometheus
+    Backend -.->|Alert Webhooks| Hooks["Slack / Discord / Teams"]
 ```
 
 ---
 
-## Teknisk stack
+## Tech Stack
 
-| Lager | Teknologier & Verktyg |
+| Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite (code-split med `React.lazy`), Tailwind CSS, Recharts, Lucide Icons, PWA (`manifest.webmanifest`) |
-| **Backend** | Python 3.12+, FastAPI, SQLAlchemy (Async), Alembic, Pydantic v2, JWT (HS256) + RBAC, `boto3`, `psutil`, `prometheus-fastapi-instrumentator`, strukturerad JSON-loggning |
-| **Databas & Cache** | PostgreSQL 16 (primär databas), Redis 7 (caching & sliding-window rate limiting med in-memory fallback), SQLite (`aiosqlite`) för isolerade tester |
-| **Infrastruktur, Drift & CI/CD** | Docker & Docker Compose (dev + prod), Nginx, modulär Terraform (`/terraform/modules/{vpc,security,iam,compute,monitoring}`), Prometheus, Grafana, GitHub Actions (`.github/workflows/ci-cd.yml`), `cli/cloudops.py` |
+| **Frontend** | React 18, TypeScript, Vite 5, Tailwind CSS, Recharts, Lucide Icons, Vitest, React Testing Library, PWA Manifest |
+| **Backend** | Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2, `boto3`, `psutil`, `prometheus-fastapi-instrumentator`, Ruff, Pytest |
+| **Data & Caching** | PostgreSQL 16 (production / Docker), SQLite + `aiosqlite` (lightweight local mode), Redis 7 |
+| **Edge & Observability** | Nginx (reverse proxy, HSTS, CSP, X-Frame-Options, gzip, rate limiting), Prometheus, Grafana |
+| **Infrastructure & CI/CD** | Modular Terraform (VPC, Security Groups, IAM Instance Profile, EC2, CloudWatch, GitHub OIDC), Docker multi-stage builds, GHCR, GitHub Actions, Trivy, Checkov, AWS SSM |
 
 ---
 
-## Kom igång lokalt
+## Repository Structure
 
-### Alternativ A: Docker Compose (Rekommenderat — full stack)
+```text
+.
+├── .github/workflows/ci-cd.yml   # Lint, Pytest, Vitest, Terraform, Checkov, Trivy, GHCR & OIDC/SSM deploy
+├── backend/                      # FastAPI async API, SQLAlchemy models, Alembic migrations, Pytest suite
+├── frontend/                     # React + TypeScript + Tailwind SPA, i18n (5 languages), Vitest suite
+├── cli/cloudops.py               # Companion Python CLI for terminal-based operations
+├── nginx/nginx.conf              # Production reverse proxy with security headers & TLS support
+├── monitoring/                   # Prometheus scrape config & Grafana provisioning/dashboards
+├── terraform/                    # Modular AWS IaC (vpc, security, iam, compute, monitoring, github_oidc)
+├── scripts/setup-https.sh        # Automated Let's Encrypt / Certbot HTTPS setup for EC2
+├── docs/                         # Portfolio screenshots (captured in MOCK_AWS=true mode)
+├── docker-compose.yml            # Local fullstack development stack
+├── docker-compose.prod.yml       # Production stack pulling prebuilt GHCR images
+├── Makefile                      # Developer shortcuts (make up, make test, make logs, etc.)
+└── LICENSE                       # MIT License
+```
+
+---
+
+## Quick Start (Local Development)
+
+### Option 1: Docker Compose (Recommended — Full Stack with PostgreSQL, Redis, Prometheus & Grafana)
 
 ```bash
 git clone https://github.com/Chrisztopher-dot/cloudops-portal.git
 cd cloudops-portal
 cp .env.example .env
-make up
+
+# Start frontend, backend, PostgreSQL, Redis, Prometheus, and Grafana
+docker compose up --build
 ```
 
-Tjänster och portar lokalt:
-- **Frontend (Vite Dev)**: `http://localhost:5173`
-- **Backend API & Swagger Docs**: `http://localhost:8000/docs`
-- **Prometheus Metrics & UI**: `http://localhost:8000/metrics` och `http://localhost:9090`
-- **Grafana Dashboard**: `http://localhost:3001` (`admin` / lösenord från `.env`)
+| Service | URL |
+| :--- | :--- |
+| **CloudOps Portal UI** | `http://localhost:5173` |
+| **FastAPI Swagger / OpenAPI** | `http://localhost:8000/docs` |
+| **Prometheus Metrics** | `http://localhost:8000/metrics` |
+| **Prometheus UI** | `http://localhost:9090` |
+| **Grafana Dashboard** | `http://localhost:3000` |
 
-### Alternativ B: Snabbstart utan Docker (SQLite + lokal venv)
+> **Zero-Credential Local Mode**: By default `.env.example` sets `MOCK_AWS=true` and `AUTO_SEED=true`, so the portal starts immediately with realistic EC2, CloudWatch, FinOps, Incident, and Security Audit data without requiring AWS credentials.
+
+### Option 2: Native Local Dev (SQLite — No Docker Required)
 
 ```bash
 # Backend
 cd backend
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
 DATABASE_URL=sqlite+aiosqlite:///./local_demo.db MOCK_AWS=true AUTO_SEED=true \
-  .venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+  uvicorn app.main:app --reload --port 8000
 
-# Frontend (ny terminal)
+# Frontend (in a second terminal)
 cd frontend
 npm install
 npm run dev
 ```
 
-### Använda `cloudops` CLI
-
-```bash
-./cli/cloudops.py status       # API-hälsa & live host-telemetri
-./cli/cloudops.py ec2          # Lista EC2-instanser via API/AWS
-./cli/cloudops.py audit        # Kör Security & Compliance audit
-./cli/cloudops.py drift        # Kontrollera Terraform state drift
-./cli/cloudops.py tf validate  # Validera /terraform-konfigurationen
-./cli/cloudops.py tf plan      # Kör terraform plan
-```
-
 ---
 
-## Driftsättning på AWS EC2
+## Deploying to AWS EC2 with Terraform
 
-Infrastrukturen ligger i `/terraform` uppdelad i 5 moduler (`vpc`, `security`, `iam`, `compute`, `monitoring`):
+The `/terraform` directory provisions an isolated, hardened AWS environment (`vpc`, `security`, `iam`, `compute`, `monitoring`, and `github_oidc` modules):
 
 ```bash
 cd terraform
 cp terraform.tfvars.example terraform.tfvars
-# Ange din egen publika IP i admin_ssh_cidr (t.ex. "203.0.113.10/32") och alert_email
+# Edit terraform.tfvars: set allowed_ssh_cidr = "<YOUR_IP>/32" and key_name / github_repo
+
 terraform init
-terraform validate
 terraform plan
 terraform apply
 ```
 
-*(För produktionsteam: kopiera `terraform/backend.tf.example` till `backend.tf` för Remote State i S3 med DynamoDB-låsning.)*
-
-### Inbyggda säkerhetsprinciper
-- **Strict Ingress Security Groups**: Endast port `80`/`443` publika; SSH (port `22`) låses alltid till `admin_ssh_cidr` — aldrig `0.0.0.0/0`.
-- **Least-Privilege IAM & SSM**: EC2 Instance Profile har enbart read-only-behörighet för EC2/CloudWatch samt `AmazonSSMManagedInstanceCore` för nyckelfri administration via AWS Session Manager.
-- **Compute & Data Hardening**: Krypterad GP3 EBS-rotvolym och tvingande **IMDSv2** (`http_tokens = "required"`).
-- **Automatisk hemlighetsgenerering**: `user_data.sh.tpl` genererar unika, kryptografiskt starka `JWT_SECRET`, `POSTGRES_PASSWORD` och `GRAFANA_PASSWORD` med `openssl rand -hex` vid första uppstart (`.env` har `chmod 600`).
-- **Git-hygien**: `.env`, `*.tfvars`, `*.tfstate*`, `*.pem`/`*.key` och lokala databasfiler ignoreras alltid i `.gitignore`.
-
----
-
-## Tester & CI/CD
-
-### Köra tester lokalt
-
-```bash
-# Backend lint & API-tester (pytest)
-cd backend
-.venv/bin/ruff check app tests
-.venv/bin/pytest -v
-
-# Frontend typkontroll & produktionsbygge
-cd frontend
-npm run build
-```
-
-### GitHub Actions Pipeline (`.github/workflows/ci-cd.yml`)
-Vid varje `push` och `pull_request` mot `main` körs:
-1. **Backend Lint & Pytest**: `ruff check` + `pytest -v` (verifierar hälsa, Correlation ID, JWT/RBAC 403, Chaos, Webhooks, FinOps, Topology/Drift, Auto-Remediation, IaC ZIP och ITSM/SLA).
-2. **Frontend Build**: `tsc -b && vite build` med code-splitting.
-3. **Terraform Validate**: `terraform init -backend=false` och `terraform validate`.
-4. **Docker Build & Push (GHCR)** *(på `main`)*: Bygger och pushar `cloudops-backend` och `cloudops-frontend` till GitHub Container Registry.
-5. **Keyless Deploy till EC2 (OIDC + SSM)** *(på `main`)*: Autentiserar utan statiska nycklar via **GitHub OIDC → AWS IAM Role** och kör `aws ssm send-command` på EC2-instansen — helt utan öppen SSH-port.
-
-### Aktivera HTTPS (Let's Encrypt / Certbot)
-När en egen domän pekar mot EC2-instansen aktiveras TLS 1.3 + HSTS med ett kommando:
-```bash
-sudo ./scripts/setup-https.sh portal.dindoman.se din@epost.se
-```
+### Production Security & Operational Hardening
+- **Least-Privilege IAM**: EC2 runs with an IAM Instance Profile scoped to read-only EC2/CloudWatch/Cost Explorer + AWS SSM (`AmazonSSMManagedInstanceCore`) — zero long-lived AWS access keys on the host.
+- **Strict Network Ingress**: Security Groups restrict SSH (`22`) and management traffic to an explicit `/32` CIDR block; PostgreSQL (`5432`) and Redis (`6379`) are bound strictly to internal Docker networks and never exposed publicly.
+- **Prebuilt GHCR Images & 2 GB Swap**: `docker-compose.prod.yml` pulls prebuilt container images directly from GitHub Container Registry (`ghcr.io`) instead of compiling on the instance, while `user_data.sh.tpl` configures a 2 GB swapfile so even a Free-Tier `t3.micro` (1 GB RAM) runs smoothly.
+- **Production Auth Gate**: Setting `ENVIRONMENT=production` requires valid JWT authentication on all `/api/*` endpoints and returns `403 Forbidden` on demo role-switching routes.
+- **HTTPS / TLS**: Run `./scripts/setup-https.sh <your-domain> <your-email>` on EC2 to provision Let's Encrypt certificates via Certbot and enable HSTS in Nginx.
+- **Secret Hygiene**: `.env`, `terraform.tfvars`, `*.tfstate`, `*.pem`, `*.key`, and local SQLite databases are excluded via `.gitignore`.
 
 ---
 
-## Skärmdumpar
+## Testing & DevSecOps CI/CD Pipeline
 
-![Live Observability & AWS Dashboard](./docs/dashboard.png)
+Run all linters and tests locally:
 
-![VPC Topology & Terraform Drift](./docs/topology-drift.png)
+```bash
+# Backend linting & API/security test suite
+cd backend && ruff check app tests && pytest -v
 
-![Cloud Security & Compliance Auditor](./docs/security-auditor.png)
+# Frontend unit tests & TypeScript production build
+cd frontend && npm test && npm run build
+
+# Terraform formatting & validation
+cd terraform && terraform fmt -check -recursive && terraform validate
+```
+
+Every push and pull request triggers [`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml):
+1. **Backend Quality**: `ruff` lint + `pytest` async API & RBAC security tests (using pinned `backend/requirements.lock`).
+2. **Frontend Quality**: `vitest` component/i18n unit tests + `vite build` type-checked production bundle (Node 22).
+3. **IaC & Supply-Chain Security**: `terraform validate`, **Checkov** IaC policy scan, and **Trivy** filesystem vulnerability scan.
+4. **Container Build & CVE Scan**: Multi-stage Docker builds for backend & frontend, **Trivy** image CVE scanning, and publish to **GHCR**.
+5. **Keyless Deployment**: Assumes an AWS IAM role via **GitHub OIDC** (no static AWS keys in GitHub Secrets) and triggers remote pull + restart on EC2 via **AWS Systems Manager (SSM)**.
 
 ---
 
 ## Troubleshooting & Lessons Learned
 
-- **IPv4/IPv6 & Reverse Proxy (`localhost` vs `127.0.0.1`)**: Vid lokal utveckling löste Vite-proxyn `localhost` mot IPv6 (`::1`) medan Uvicorn lyssnade på IPv4 (`127.0.0.1`), vilket gav HTTP 500. Åtgärdades genom att peka proxy-target explicit mot `http://127.0.0.1:8000` och lägga till WebSocket-proxning (`/ws`) i både Vite och Nginx.
-- **Python 3.14 & native wheels**: Hårt låsta äldre versioner av `pydantic-core` försökte kompilera Rust/PyO3 lokalt på Python 3.14. Genom att använda kompatibla `>=`-intervall i `requirements.txt` installeras förbyggda wheels smidigt på både Python 3.12 (Docker/CI) och 3.14 (lokal macOS).
-- **Bundle-storlek & laddningstid**: Recharts gjorde initiala JS-bundlen stor (~665 kB). Med `React.lazy()` per modul och Vite `manualChunks` reducerades startbundlen till ~36 kB (~10.8 kB gzip).
+- **Free-Tier `t3.micro` OOM during remote builds**: Building Vite + TypeScript directly on a 1 GB RAM EC2 instance exhausted memory. Solved by moving all container builds into GitHub Actions (publishing to GHCR), switching `docker-compose.prod.yml` to pull prebuilt images, and provisioning a 2 GB swapfile in Terraform `user_data`.
+- **Reproducible Python builds across local Python 3.14 & Docker Python 3.12**: Separated flexible local development ranges (`backend/requirements.txt`) from strictly pinned production/CI dependencies (`backend/requirements.lock`) to avoid `pydantic-core` Rust compilation mismatches.
+- **Node 20 `undici` / Vitest compatibility in CI**: Upgraded the CI frontend runner to Node 22 LTS to eliminate `undici` stream decompression errors in Vitest while keeping builds fast and reproducible.
+- **Preventing Terraform lock files from leaking into Git**: Added `*.tfstate.lock.info` alongside `*.tfstate*` and `terraform.tfvars` in `.gitignore` after an interrupted local plan left a temporary lock file behind.
+
+---
+
+## License
+
+This project is licensed under the [MIT License](./LICENSE).
