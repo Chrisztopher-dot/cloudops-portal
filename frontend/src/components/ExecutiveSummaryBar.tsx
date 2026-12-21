@@ -127,19 +127,19 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
           <button
             key={p.key}
             onClick={() => onNavigate(p.key)}
-            className="group relative flex items-center gap-3 rounded-2xl border border-slate-800/80 bg-[#0b1222]/90 px-3.5 py-3 text-left shadow-md shadow-black/25 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-500/35 hover:bg-[#0f182d]"
+            className="group relative flex items-center gap-3 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-4 py-3.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/30 hover:bg-white/[0.045]"
           >
             <div className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${p.iconBg}`}>
               <Icon className="h-4 w-4" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                <span className="truncate text-[10px] font-semibold uppercase tracking-[0.12em] text-slate-400">
                   {p.label}
                 </span>
-                <ArrowUpRight className="h-3 w-3 shrink-0 text-slate-600 transition group-hover:text-sky-400" />
+                <ArrowUpRight className="h-3 w-3 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-400" />
               </div>
-              <div className={`mt-0.5 font-mono text-base font-bold leading-tight tabular-nums ${p.accent}`}>
+              <div className={`mt-0.5 font-mono text-base font-semibold leading-tight tabular-nums ${p.accent}`}>
                 {p.value}
               </div>
               <div className="truncate text-[10px] text-slate-500">{p.meta}</div>

@@ -270,12 +270,12 @@ export const ObservabilityView: React.FC<Props> = ({
               height={26}
             />
           </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+          <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.07]">
             <div
               className={`h-full rounded-full transition-all duration-500 ${
                 (host?.cpu_percent ?? 0) > 80
                   ? "bg-gradient-to-r from-rose-500 to-orange-400"
-                  : "bg-gradient-to-r from-sky-500 to-cyan-300"
+                  : "bg-gradient-to-r from-sky-400 to-cyan-300"
               }`}
               style={{ width: `${Math.min(100, host?.cpu_percent ?? 0)}%` }}
             />
@@ -302,9 +302,9 @@ export const ObservabilityView: React.FC<Props> = ({
           <div className="mt-2.5">
             <Sparkline data={memHistory} color="#34d399" height={26} />
           </div>
-          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+          <div className="mt-2 h-1 w-full overflow-hidden rounded-full bg-white/[0.07]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-300 transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 transition-all duration-500"
               style={{ width: `${Math.min(100, host?.memory_percent ?? 0)}%` }}
             />
           </div>
@@ -327,9 +327,9 @@ export const ObservabilityView: React.FC<Props> = ({
               {host?.disk_used_gb} / {host?.disk_total_gb} GB
             </span>
           </div>
-          <div className="mt-3.5 h-2 w-full overflow-hidden rounded-full bg-slate-800/90">
+          <div className="mt-3.5 h-1 w-full overflow-hidden rounded-full bg-white/[0.07]">
             <div
-              className="h-full rounded-full bg-gradient-to-r from-violet-500 to-fuchsia-400 transition-all duration-500"
+              className="h-full rounded-full bg-gradient-to-r from-violet-400 to-fuchsia-400 transition-all duration-500"
               style={{ width: `${Math.min(100, host?.disk_percent ?? 0)}%` }}
             />
           </div>
@@ -376,7 +376,7 @@ export const ObservabilityView: React.FC<Props> = ({
             <button
               onClick={handleProbe}
               disabled={probing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-1.5 text-xs font-medium text-sky-300 hover:bg-sky-500/25 disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/30 bg-sky-500/12 px-3.5 py-1.5 text-xs font-medium text-sky-200 transition hover:border-sky-400/50 hover:bg-sky-500/20 disabled:opacity-50"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${probing ? "animate-spin" : ""}`} />
               {t("obs.runProbe")}

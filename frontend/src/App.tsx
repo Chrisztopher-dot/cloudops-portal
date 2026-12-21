@@ -303,29 +303,29 @@ export default function App() {
     <div className="flex min-h-screen text-slate-100">
       {/* Sticky Collapsible Sidebar */}
       <aside
-        className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto border-r border-slate-800/70 bg-[#080d1a]/95 backdrop-blur-xl transition-all duration-200 lg:flex ${
-          sidebarCollapsed ? "w-[74px]" : "w-[272px]"
+        className={`sticky top-0 hidden h-screen shrink-0 flex-col overflow-y-auto border-r border-white/[0.06] bg-[#070a14]/88 backdrop-blur-2xl transition-all duration-200 lg:flex ${
+          sidebarCollapsed ? "w-[74px]" : "w-[268px]"
         }`}
       >
         {/* Brand */}
         <div
-          className={`flex items-center border-b border-slate-800/70 py-4 ${
+          className={`flex h-16 items-center border-b border-white/[0.06] ${
             sidebarCollapsed ? "justify-center px-2" : "justify-between px-4"
           }`}
         >
           <div className="flex items-center gap-3 min-w-0">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-sky-500 to-indigo-600 shadow-lg shadow-sky-500/25 ring-1 ring-white/15">
+            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-sky-400 via-blue-500 to-indigo-600 shadow-[0_0_20px_rgba(56,189,248,0.3)] ring-1 ring-white/20">
               <CloudCog className="h-5 w-5 text-white" />
             </div>
             {!sidebarCollapsed && (
               <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="truncate text-sm font-bold tracking-tight text-white">CloudOps Portal</span>
-                  <span className="rounded bg-sky-500/15 px-1.5 py-0.5 font-mono text-[9px] font-semibold text-sky-300 ring-1 ring-sky-500/30">
+                  <span className="truncate text-sm font-semibold tracking-tight text-white">CloudOps</span>
+                  <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9px] font-semibold text-sky-300 ring-1 ring-white/10">
                     PRO
                   </span>
                 </div>
-                <div className="font-mono text-[10px] uppercase tracking-widest text-slate-400">
+                <div className="font-mono text-[10px] tracking-wider text-slate-400/90">
                   Control Plane
                 </div>
               </div>
@@ -491,8 +491,8 @@ export default function App() {
 
       {/* Main Workspace */}
       <div className="flex flex-1 flex-col min-w-0">
-        {/* Clean, Airy Top Header */}
-        <header className="safe-top sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-slate-800/70 bg-[#080d1a]/85 px-4 backdrop-blur-xl sm:px-7">
+        {/* Clean, Airy Frosted Glass Header */}
+        <header className="safe-top sticky top-0 z-20 flex h-16 items-center justify-between gap-4 border-b border-white/[0.06] bg-[#05070e]/75 px-4 backdrop-blur-2xl sm:px-7">
           <div className="flex min-w-0 items-center gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
