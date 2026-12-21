@@ -177,7 +177,7 @@ export const IacGeneratorView: React.FC = () => {
         >
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-slate-300">Projektnamn</label>
+              <label className="mb-1 block text-slate-300">{t("iac.projectName")}</label>
               <input
                 value={form.project_name}
                 onChange={(e) => setForm({ ...form, project_name: e.target.value })}
@@ -192,14 +192,14 @@ export const IacGeneratorView: React.FC = () => {
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
               >
                 <option value="eu-north-1">eu-north-1 (Stockholm)</option>
-                <option value="eu-west-1">eu-west-1 (Irland)</option>
+                <option value="eu-west-1">eu-west-1 (Ireland)</option>
                 <option value="eu-central-1">eu-central-1 (Frankfurt)</option>
               </select>
             </div>
           </div>
 
           <div>
-            <label className="mb-1 block text-slate-300">Miljö</label>
+            <label className="mb-1 block text-slate-300">{t("iac.environment")}</label>
             <div className="grid grid-cols-3 gap-2">
               {(["Dev", "Staging", "Prod"] as const).map((env) => (
                 <button
@@ -220,7 +220,7 @@ export const IacGeneratorView: React.FC = () => {
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-slate-300">EC2-instanstyp</label>
+              <label className="mb-1 block text-slate-300">{t("iac.instanceType")}</label>
               <select
                 value={form.instance_type}
                 onChange={(e) => setForm({ ...form, instance_type: e.target.value })}
@@ -234,7 +234,7 @@ export const IacGeneratorView: React.FC = () => {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-slate-300">VPC-layout</label>
+              <label className="mb-1 block text-slate-300">{t("iac.vpcLayout")}</label>
               <select
                 value={form.vpc_layout}
                 onChange={(e) =>
@@ -242,15 +242,15 @@ export const IacGeneratorView: React.FC = () => {
                 }
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
               >
-                <option value="Single-AZ">Single-AZ (Kostnadsoptimerad)</option>
-                <option value="Multi-AZ">Multi-AZ (Hög tillgänglighet)</option>
+                <option value="Single-AZ">{t("iac.singleAz")}</option>
+                <option value="Multi-AZ">{t("iac.multiAz")}</option>
               </select>
             </div>
           </div>
 
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-slate-300">Backup-policy (AWS Backup)</label>
+              <label className="mb-1 block text-slate-300">{t("iac.backupPolicy")}</label>
               <select
                 value={form.backup_policy}
                 onChange={(e) =>
@@ -261,14 +261,14 @@ export const IacGeneratorView: React.FC = () => {
                 }
                 className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
               >
-                <option value="Daily">Dagliga snapshots</option>
-                <option value="Hourly">Varje timme</option>
-                <option value="Weekly">Veckovis</option>
-                <option value="None">Ingen backup</option>
+                <option value="Daily">{t("iac.daily")}</option>
+                <option value="Hourly">{t("iac.hourly")}</option>
+                <option value="Weekly">{t("iac.weekly")}</option>
+                <option value="None">{t("iac.none")}</option>
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-slate-300">Retention (dagar)</label>
+              <label className="mb-1 block text-slate-300">{t("iac.retention")}</label>
               <input
                 type="number"
                 min={1}
@@ -290,7 +290,7 @@ export const IacGeneratorView: React.FC = () => {
               />
             </div>
             <div>
-              <label className="mb-1 block text-slate-300">Tillåten SSH Admin-CIDR</label>
+              <label className="mb-1 block text-slate-300">{t("iac.sshCidr")}</label>
               <input
                 value={form.strict_ssh_cidr}
                 onChange={(e) => setForm({ ...form, strict_ssh_cidr: e.target.value })}
@@ -301,14 +301,14 @@ export const IacGeneratorView: React.FC = () => {
 
           <div className="space-y-2 rounded-lg border border-slate-800 bg-slate-900/70 p-3">
             <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Nätverks- & Härdningskontroller
+              {t("iac.hardeningTitle")}
             </div>
             {[
-              { key: "enable_kms_encryption", label: "KMS-krypterade GP3 EBS-volymer & Backups" },
-              { key: "enable_waf", label: "AWS WAFv2 med OWASP CommonRuleSet" },
-              { key: "enable_flow_logs", label: "VPC Flow Logs till CloudWatch" },
-              { key: "enable_imdsv2", label: "Påtvinga IMDSv2 (skydd mot SSRF)" },
-              { key: "enable_https_only", label: "Endast HTTPS (port 443) publikt" },
+              { key: "enable_kms_encryption", label: t("iac.chkKms") },
+              { key: "enable_waf", label: t("iac.chkWaf") },
+              { key: "enable_flow_logs", label: t("iac.chkFlow") },
+              { key: "enable_imdsv2", label: t("iac.chkImds") },
+              { key: "enable_https_only", label: t("iac.chkHttps") },
             ].map((item) => (
               <label key={item.key} className="flex cursor-pointer items-center gap-2.5 text-slate-200">
                 <input
@@ -335,9 +335,9 @@ export const IacGeneratorView: React.FC = () => {
         {result && (
           <div className="mt-4 rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs">
             <div className="flex items-center justify-between">
-              <span className="font-semibold text-emerald-300">Uppskattad månadskostnad</span>
+              <span className="font-semibold text-emerald-300">{t("iac.estCost")}</span>
               <span className="font-mono text-base font-bold text-white">
-                ${result.estimated_monthly_usd} / mån
+                ${result.estimated_monthly_usd} / mo
               </span>
             </div>
             <p className="mt-1 text-slate-300">{result.architecture_summary}</p>

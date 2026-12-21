@@ -444,10 +444,7 @@ export const ObservabilityView: React.FC<Props> = ({
                 {chaos?.active ? `${t("obs.chaosActive")}: ${chaos.mode}` : t("obs.normalOps")}
               </span>
             </div>
-            <p className="mt-2 text-xs text-slate-400">
-              Simulera latensspikar eller nedtid för att verifiera larmkedjor, Prometheus-metrics (
-              <code className="text-sky-300">/metrics</code>) och audit-loggning.
-            </p>
+            <p className="mt-2 text-xs text-slate-400">{t("obs.chaosDesc")}</p>
 
             <div className="mt-4 space-y-3">
               <div>
@@ -545,7 +542,7 @@ export const ObservabilityView: React.FC<Props> = ({
               className="rounded-md border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs text-white"
             />
             <button type="submit" className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500">
-              Spara endpoint
+              {t("obs.saveEndpoint")}
             </button>
           </form>
         )}
@@ -591,13 +588,13 @@ export const ObservabilityView: React.FC<Props> = ({
           <table className="ops-table w-full text-left text-xs">
             <thead className="border-b border-slate-800/80">
               <tr>
-                <th className="pr-4">Tjänst</th>
+                <th className="pr-4">{t("obs.colService")}</th>
                 <th className="py-2.5 pr-4">URL</th>
                 <th className="py-2.5 pr-4">Region</th>
                 <th className="py-2.5 pr-4">HTTP</th>
-                <th className="py-2.5 pr-4">Svarstid</th>
+                <th className="py-2.5 pr-4">{t("obs.colLatency")}</th>
                 <th className="py-2.5 pr-4">Uptime</th>
-                <th className="py-2.5 text-right">Åtgärd</th>
+                <th className="py-2.5 text-right">{t("obs.colAction")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">
@@ -720,12 +717,12 @@ export const ObservabilityView: React.FC<Props> = ({
             <table className="ops-table w-full text-left text-xs">
               <thead className="border-b border-slate-800/80">
                 <tr>
-                  <th className="pr-3">Namn / ID</th>
-                  <th className="py-2 pr-3">Typ</th>
+                  <th className="pr-3">{t("obs.colNameId")}</th>
+                  <th className="py-2 pr-3">{t("obs.colType")}</th>
                   <th className="py-2 pr-3">Status</th>
                   <th className="py-2 pr-3">AZ / IP</th>
                   <th className="py-2 pr-3">CPU / RAM</th>
-                  <th className="py-2">Säkerhet</th>
+                  <th className="py-2">{t("obs.colSecurity")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">
@@ -812,7 +809,7 @@ export const ObservabilityView: React.FC<Props> = ({
                 </div>
                 <div className="mt-1 font-mono text-[11px] text-slate-400">{alarm.metric}</div>
                 <div className="mt-1 flex justify-between text-[11px] text-slate-500">
-                  <span>Tröskel: {alarm.threshold}</span>
+                  <span>{t("obs.threshold")}: {alarm.threshold}</span>
                   <span className="font-mono">{alarm.resource}</span>
                 </div>
               </div>
@@ -887,7 +884,7 @@ export const ObservabilityView: React.FC<Props> = ({
               </div>
               <div className="mt-1 truncate font-mono text-[11px] text-slate-500">{wh.url}</div>
               <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                <span className="text-slate-400">Händelser: {wh.events}</span>
+                <span className="text-slate-400">{t("obs.events")}: {wh.events}</span>
                 <span className="whitespace-nowrap font-mono text-emerald-400">{wh.last_status}</span>
               </div>
             </div>

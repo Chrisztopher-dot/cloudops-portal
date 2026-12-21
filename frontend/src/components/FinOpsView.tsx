@@ -55,10 +55,10 @@ export const FinOpsView: React.FC = () => {
             </div>
           </div>
           <div className="mt-3 font-mono text-3xl font-bold tracking-tight text-white tabular-nums">
-            ${data.month_to_date_usd.toLocaleString()}
+            ${data.month_to_date_usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="mt-1 text-[11px] text-slate-400">
-            {data.budget_used_pct}% av ${data.monthly_budget_usd.toLocaleString()} budget
+            {data.budget_used_pct}% · ${data.monthly_budget_usd.toLocaleString("en-US")} {t("exec.ofBudget")}
           </div>
           <div className="mt-2">
             <Sparkline data={data.daily_trend.map((d) => d.total)} color="#38bdf8" height={24} />
@@ -83,12 +83,10 @@ export const FinOpsView: React.FC = () => {
             </div>
           </div>
           <div className="mt-3 font-mono text-3xl font-bold tracking-tight text-white tabular-nums">
-            ${data.forecast_eom_usd.toLocaleString()}
+            ${data.forecast_eom_usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
           </div>
           <div className="mt-1 text-[11px] text-amber-300">
-            {data.forecast_eom_usd > data.monthly_budget_usd
-              ? "Över månadsbudget — optimering rekommenderas"
-              : "Inom månadsbudget"}
+            {data.forecast_eom_usd > data.monthly_budget_usd ? t("fin.overBudget") : t("fin.withinBudget")}
           </div>
         </div>
 
@@ -103,7 +101,7 @@ export const FinOpsView: React.FC = () => {
             ${data.potential_monthly_savings_usd.toFixed(2)}
           </div>
           <div className="mt-1 text-[11px] text-emerald-200/80">
-            {data.idle_resources.length} identifierade optimeringsåtgärder
+            {data.idle_resources.length} {t("fin.optFound")}
           </div>
         </div>
 
@@ -168,7 +166,7 @@ export const FinOpsView: React.FC = () => {
                   <span className="font-mono font-bold text-sky-300">${svc.monthly_usd.toFixed(2)}</span>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
-                  <span>{svc.share_pct}% av totalen</span>
+                  <span>{svc.share_pct}% {t("fin.ofTotal")}</span>
                   <span className={svc.trend_pct > 0 ? "text-amber-300" : "text-emerald-300"}>
                     {svc.trend_pct > 0 ? `+${svc.trend_pct}%` : `${svc.trend_pct}%`} MoM
                   </span>
@@ -188,7 +186,7 @@ export const FinOpsView: React.FC = () => {
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <span className="rounded-md border border-emerald-500/40 bg-emerald-500/15 px-3 py-1 font-mono text-xs font-semibold text-emerald-300">
-              Total besparing: ${data.potential_monthly_savings_usd.toFixed(2)} / mån
+              {t("fin.totalSavings")}: ${data.potential_monthly_savings_usd.toFixed(2)} / mo
             </span>
             <button
               onClick={() => {
@@ -226,11 +224,11 @@ export const FinOpsView: React.FC = () => {
           <table className="w-full text-left text-xs">
             <thead className="border-b border-slate-800 text-slate-400">
               <tr>
-                <th className="py-2.5 pr-3">Resurs</th>
-                <th className="py-2.5 pr-3">Typ</th>
-                <th className="py-2.5 pr-3">Fynd</th>
-                <th className="py-2.5 pr-3">Rekommendation</th>
-                <th className="py-2.5 text-right">Besparing / mån</th>
+                <th className="py-2.5 pr-3">{t("fin.colResource")}</th>
+                <th className="py-2.5 pr-3">{t("obs.colType")}</th>
+                <th className="py-2.5 pr-3">{t("fin.colFinding")}</th>
+                <th className="py-2.5 pr-3">{t("fin.colRecommendation")}</th>
+                <th className="py-2.5 text-right">{t("fin.colSavings")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/70">

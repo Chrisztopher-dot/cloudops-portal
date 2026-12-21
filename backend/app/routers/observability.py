@@ -26,7 +26,7 @@ router = APIRouter(prefix="/api", tags=["Observability & AWS"])
 async def get_host_metrics():
     vm = psutil.virtual_memory()
     disk = psutil.disk_usage("/")
-    cpu_pct = psutil.cpu_percent(interval=0.05)
+    cpu_pct = psutil.cpu_percent(interval=0.15)
     net = psutil.net_io_counters()
     boot_ts = psutil.boot_time()
     uptime_seconds = int(time.time() - boot_ts)

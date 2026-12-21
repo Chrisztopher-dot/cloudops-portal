@@ -289,7 +289,7 @@ export const TopologyDriftView: React.FC<Props> = ({ userRole }) => {
               </>
             ) : (
               <>
-                <AlertTriangle className="h-3.5 w-3.5" /> {drift?.total_drifts} DRIFT(S) DETEKTERADE
+                <AlertTriangle className="h-3.5 w-3.5" /> {drift?.total_drifts} {t("topo.driftsDetected")}
               </>
             )}
           </span>

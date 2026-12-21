@@ -365,7 +365,7 @@ export const IncidentsView: React.FC = () => {
               onChange={(e) => setPriorityFilter(e.target.value)}
               className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-200"
             >
-              <option value="Alla">Alla prioriteter</option>
+              <option value="Alla">{t("inc.allPriorities")}</option>
               <option value="P1">P1</option>
               <option value="P2">P2</option>
               <option value="P3">P3</option>
@@ -376,7 +376,7 @@ export const IncidentsView: React.FC = () => {
               onChange={(e) => setStatusFilter(e.target.value)}
               className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-200"
             >
-              <option value="Alla">Alla statusar</option>
+              <option value="Alla">{t("inc.allStatuses")}</option>
               <option value="Öppen">Öppen</option>
               <option value="Pågår">Pågår</option>
               <option value="Väntar">Väntar</option>
@@ -467,12 +467,12 @@ export const IncidentsView: React.FC = () => {
             <table className="ops-table w-full text-left text-xs">
               <thead className="border-b border-slate-800/80">
                 <tr>
-                  <th className="pr-3">Ärende</th>
-                  <th className="pr-3">Prio</th>
+                  <th className="pr-3">{t("inc.colTicket")}</th>
+                  <th className="pr-3">{t("inc.colPrio")}</th>
                   <th className="pr-3">Status</th>
-                  <th className="pr-3">Tjänst & Ansvarig</th>
-                  <th className="pr-3">SLA-nedräkning</th>
-                  <th className="text-right">Åtgärd</th>
+                  <th className="pr-3">{t("inc.colServiceAssignee")}</th>
+                  <th className="pr-3">{t("inc.colSla")}</th>
+                  <th className="text-right">{t("obs.colAction")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/70">

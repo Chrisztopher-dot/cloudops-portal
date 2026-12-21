@@ -10,6 +10,9 @@ from app.services.chaos_service import chaos_service
 
 router = APIRouter(tags=["Realtime WebSockets"])
 
+# Prime psutil CPU counter so the first WebSocket snapshot never returns 0.0%
+psutil.cpu_percent(interval=None)
+
 
 def _snapshot_host() -> dict:
     vm = psutil.virtual_memory()

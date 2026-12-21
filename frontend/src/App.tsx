@@ -154,17 +154,19 @@ export default function App() {
   const { addToast } = useToast();
   const { setLang, t } = useI18n();
 
-  // Global Cmd+K / Ctrl+K shortcut
+  // Global Cmd+K / Ctrl+K + Escape for login modal
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setPaletteOpen((v) => !v);
+      } else if (e.key === "Escape" && showLogin) {
+        setShowLogin(false);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, []);
+  }, [showLogin]);
 
   const isDemoMode = health?.features?.demo_mode !== false;
 
@@ -332,7 +334,8 @@ export default function App() {
           {!sidebarCollapsed && (
             <button
               onClick={() => setSidebarCollapsed(true)}
-              title="Fäll ihop sidomeny"
+              title={t("header.collapse")}
+              aria-label={t("header.collapse")}
               className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white"
             >
               <PanelLeftClose className="h-4 w-4" />
@@ -446,7 +449,7 @@ export default function App() {
               className="flex w-full items-center justify-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900 py-1.5 text-[10px] font-medium text-slate-300 transition hover:border-slate-600 hover:bg-slate-800 hover:text-white"
             >
               <KeyRound className="h-3 w-3 text-sky-400" />
-              Logga in med lösenord
+              {t("header.login")}
             </button>
           </div>
 
@@ -743,7 +746,7 @@ export default function App() {
                 <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
                   <KeyRound className="h-4 w-4" />
                 </div>
-                <h3 className="text-base font-bold text-white">JWT Inloggning (RBAC)</h3>
+                <h3 className="text-base font-bold text-white">{t("login.title")}</h3>
               </div>
               <button type="button" onClick={() => setShowLogin(false)} className="text-slate-400 hover:text-white">
                 ✕
@@ -751,21 +754,19 @@ export default function App() {
             </div>
             {isDemoMode ? (
               <p className="leading-relaxed text-slate-400">
-                Demo-konton (lösenord: <code className="rounded bg-slate-800 px-1.5 py-0.5 text-sky-300">cloudops</code>):{" "}
+                {t("login.demoHint")}{" "}
                 <code className="text-slate-300">admin@cloudops.se</code>,{" "}
                 <code className="text-slate-300">sre@cloudops.se</code>,{" "}
                 <code className="text-slate-300">viewer@cloudops.se</code>
               </p>
             ) : (
-              <p className="leading-relaxed text-slate-400">
-                Produktionsläge aktivt. Autentisera med ditt tilldelade administratörskonto för att få åtkomst.
-              </p>
+              <p className="leading-relaxed text-slate-400">{t("login.prodHint")}</p>
             )}
             {loginError && (
               <div className="rounded-lg border border-rose-500/40 bg-rose-500/15 p-2.5 text-rose-200">{loginError}</div>
             )}
             <div>
-              <label className="mb-1 block font-medium text-slate-300">E-post</label>
+              <label className="mb-1 block font-medium text-slate-300">{t("login.email")}</label>
               <input
                 type="email"
                 required
@@ -775,7 +776,7 @@ export default function App() {
               />
             </div>
             <div>
-              <label className="mb-1 block font-medium text-slate-300">Lösenord</label>
+              <label className="mb-1 block font-medium text-slate-300">{t("login.password")}</label>
               <input
                 type="password"
                 required
@@ -788,7 +789,7 @@ export default function App() {
               type="submit"
               className="w-full rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 py-2.5 font-semibold text-white shadow-lg shadow-sky-500/20 transition hover:brightness-110"
             >
-              Logga in & hämta JWT
+              {t("login.submit")}
             </button>
           </form>
         </div>

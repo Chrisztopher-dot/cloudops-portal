@@ -274,7 +274,7 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
                     {chk.status !== "PASS" && (
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-sky-500/30 bg-sky-950/20 px-3 py-2.5 text-xs">
                         <span className="text-sky-200">
-                          <strong>One-Click Auto-Remediation:</strong> Kör en kontrollerad Dry-Run eller åtgärda direkt via AWS SDK.
+                          <strong>One-Click Auto-Remediation:</strong> {t("sec.remediatePrompt")}
                         </span>
                         <div className="flex items-center gap-2">
                           <button
@@ -300,14 +300,14 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
                         <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-amber-300">
                           <span className="flex items-center gap-1.5">
                             <Terminal className="h-3.5 w-3.5" />
-                            Åtgärd via AWS CLI
+                            {t("sec.fixCli")}
                           </span>
                           <button
                             onClick={() => copySnippet(`${chk.rule_id}-cli`, chk.remediation_cli)}
                             className="inline-flex items-center gap-1 text-slate-400 hover:text-white"
                           >
                             <Copy className="h-3 w-3" />
-                            {copiedId === `${chk.rule_id}-cli` ? "Kopierad" : "Kopiera"}
+                            {copiedId === `${chk.rule_id}-cli` ? t("iac.copied") : t("iac.copy")}
                           </button>
                         </div>
                         <pre className="whitespace-pre-wrap break-all font-mono text-[11px] text-slate-200">
@@ -317,13 +317,13 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
 
                       <div className="rounded-lg border border-slate-800 bg-slate-950 p-3">
                         <div className="mb-2 flex items-center justify-between text-[11px] font-semibold text-sky-300">
-                          <span>Åtgärd i Terraform (HCL)</span>
+                          <span>{t("sec.fixTf")}</span>
                           <button
                             onClick={() => copySnippet(`${chk.rule_id}-tf`, chk.remediation_tf)}
                             className="inline-flex items-center gap-1 text-slate-400 hover:text-white"
                           >
                             <Copy className="h-3 w-3" />
-                            {copiedId === `${chk.rule_id}-tf` ? "Kopierad" : "Kopiera"}
+                            {copiedId === `${chk.rule_id}-tf` ? t("iac.copied") : t("iac.copy")}
                           </button>
                         </div>
                         <pre className="overflow-x-auto font-mono text-[11px] text-sky-100">

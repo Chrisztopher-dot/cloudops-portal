@@ -106,7 +106,7 @@ export const AuditLogsView: React.FC = () => {
           onChange={(e) => setModuleFilter(e.target.value)}
           className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-200"
         >
-          <option value="Alla">Alla moduler</option>
+          <option value="Alla">{t("audit.allModules")}</option>
           <option value="Observability">Observability</option>
           <option value="Chaos Engineering">Chaos Engineering</option>
           <option value="IaC Generator">IaC Generator</option>
@@ -121,7 +121,7 @@ export const AuditLogsView: React.FC = () => {
           onChange={(e) => setSeverityFilter(e.target.value)}
           className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-200"
         >
-          <option value="Alla">Alla nivåer</option>
+          <option value="Alla">{t("audit.allLevels")}</option>
           <option value="INFO">INFO</option>
           <option value="WARN">WARN</option>
           <option value="CRITICAL">CRITICAL</option>
@@ -176,12 +176,12 @@ export const AuditLogsView: React.FC = () => {
         <table className="ops-table w-full text-left text-xs">
           <thead className="border-b border-slate-800/80">
             <tr>
-              <th className="pr-3">Tidpunkt</th>
-              <th className="pr-3">Nivå</th>
-              <th className="pr-3">Modul</th>
-              <th className="pr-3">Händelse</th>
-              <th className="pr-3">Mål / Aktör</th>
-              <th>Detaljer</th>
+              <th className="pr-3">{t("audit.colTime")}</th>
+              <th className="pr-3">{t("audit.colLevel")}</th>
+              <th className="pr-3">{t("audit.colModule")}</th>
+              <th className="pr-3">{t("audit.colEvent")}</th>
+              <th className="pr-3">{t("audit.colTargetActor")}</th>
+              <th>{t("audit.colDetails")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-800/70">
