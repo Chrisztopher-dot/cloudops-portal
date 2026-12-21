@@ -25,6 +25,7 @@ frontend/dist/
 terraform/.terraform/
 terraform/*.tfstate
 terraform/*.tfstate.backup
+*.tfstate.lock.info
 terraform/*.tfvars
 terraform/environments/*.tfvars
 terraform/backend.tf
