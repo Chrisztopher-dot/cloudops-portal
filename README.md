@@ -20,10 +20,10 @@ Built with an **Obsidian Aurora Glass** dark-mode UI (responsive across desktop,
 > - **Visual Walkthrough**: Watch the interactive demo below ([`docs/demo.gif`](./docs/demo.gif)) or browse the [Screenshots](#screenshots).
 > - **Zero-Credential Local Run**: Runs out-of-the-box with `docker compose up --build` — **no AWS keys required** (`MOCK_AWS=true` and `AUTO_SEED=true` enabled by default).
 > - **Key Engineering Highlights to Inspect**:
->   - [`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml) — End-to-end DevSecOps pipeline (Ruff, Pytest, Vitest, Terraform validate, Checkov, Trivy, GHCR builds, keyless AWS OIDC + SSM deploy).
->   - [`terraform/`](./terraform/) — Modular AWS IaC (VPC, Security Groups, Least-Privilege IAM, EC2 + Elastic IP, CloudWatch, GitHub OIDC).
->   - [`helm/cloudops-portal/`](./helm/cloudops-portal/) — Production-hardened Kubernetes Helm chart (non-root `securityContext`, HPA, TLS Ingress, `NetworkPolicy`).
->   - [`docs/adr/`](./docs/adr/) — 4 Architecture Decision Records documenting key security, cost, and reliability trade-offs.
+>   - [`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml) — End-to-end DevSecOps pipeline (Ruff, Pytest, Vitest, Terraform validate, Helm lint/kubeconform, Checkov, Trivy, GHCR builds, keyless AWS OIDC + SSM deploy).
+>   - [`terraform/`](./terraform/) — Modular AWS IaC (VPC, Security Groups, Least-Privilege IAM, EC2 + Elastic IP, CloudWatch, GitHub OIDC) + remote state pattern ([`backend.tf.example`](./terraform/backend.tf.example)).
+>   - [`helm/cloudops-portal/`](./helm/cloudops-portal/) — Production-hardened Kubernetes Helm chart (non-root `securityContext`, HPA, TLS Ingress, `NetworkPolicy`), validated in CI with `helm lint`, `helm template`, and `kubeconform`.
+>   - [`docs/adr/`](./docs/adr/) — 5 Architecture Decision Records documenting key security, cost, state management, and reliability trade-offs.
 
 ![CloudOps Portal Interactive Walkthrough](./docs/demo.gif)
 
@@ -103,7 +103,7 @@ flowchart LR
 
 ```mermaid
 flowchart LR
-    Dev["Git Push / PR"] --> GHA["GitHub Actions\n(Ruff, Pytest, Vitest,\nTerraform, Checkov, Trivy)"]
+    Dev["Git Push / PR"] --> GHA["GitHub Actions\n(Ruff, Pytest, Vitest, Terraform,\nHelm/kubeconform, Checkov, Trivy)"]
     GHA -->|Build & CVE Scan| GHCR["GitHub Container Registry\n(ghcr.io)"]
     GHA -->|Assume Role via JWT| OIDC["AWS IAM OIDC\n(Zero Static Keys)"]
     OIDC -->|SendCommand| SSM["AWS Systems Manager\n(SSM)"]
@@ -214,10 +214,11 @@ terraform apply
 - **Production Auth Gate**: Setting `ENVIRONMENT=production` requires valid JWT authentication on all `/api/*` endpoints and returns `403 Forbidden` on demo role-switching routes.
 - **Static Elastic IP (`aws_eip`) & HTTPS / TLS**: Terraform attaches a persistent Elastic IP so DNS never breaks across restarts; run `./scripts/setup-https.sh <your-domain> <your-email>` on EC2 to provision Let's Encrypt certificates via Certbot and enable HSTS in Nginx.
 - **Secret Hygiene**: `.env`, `terraform.tfvars`, `*.tfstate`, `*.pem`, `*.key`, and local SQLite databases are excluded via `.gitignore`.
+- **Team Remote State & Locking**: For shared/production state, copy [`terraform/backend.tf.example`](./terraform/backend.tf.example) to `terraform/backend.tf` (encrypted, versioned S3 + DynamoDB locking, or Terraform 1.10+ native S3 `use_lockfile = true`). Rationale is documented in [ADR-005](./docs/adr/005-terraform-remote-state-and-locking.md).
 
 ### Deploying to Kubernetes (Helm Chart)
 
-CloudOps Portal also ships with a hardened Helm chart (`helm/cloudops-portal/`) including non-root `securityContext`, liveness/readiness probes, `HorizontalPodAutoscaler`, TLS Ingress with WebSocket support, and `NetworkPolicy`:
+CloudOps Portal also ships with a hardened Helm chart (`helm/cloudops-portal/`) including non-root `securityContext`, liveness/readiness probes, `HorizontalPodAutoscaler`, TLS Ingress with WebSocket support, and `NetworkPolicy` — automatically linted and schema-validated against Kubernetes APIs in CI (`helm lint --strict`, `helm template`, and `kubeconform`):
 
 ```bash
 helm upgrade --install cloudops ./helm/cloudops-portal \
@@ -234,6 +235,7 @@ Key engineering trade-offs are documented in [`docs/adr/`](./docs/adr/):
 - [ADR-002: Prebuilt GHCR Container Images & 2 GB Swap on Free-Tier EC2](./docs/adr/002-ghcr-prebuilt-images-and-swap.md)
 - [ADR-003: Strict Production Auth Gate & RBAC](./docs/adr/003-production-auth-gate-and-rbac.md)
 - [ADR-004: Observability Stack — Prometheus, Correlation IDs & WebSockets](./docs/adr/004-observability-prometheus-websocket.md)
+- [ADR-005: Terraform Remote State & State Locking Strategy](./docs/adr/005-terraform-remote-state-and-locking.md)
 
 ---
 
@@ -250,6 +252,10 @@ cd frontend && npm test && npm run build
 
 # Terraform formatting & validation
 cd terraform && terraform fmt -check -recursive && terraform validate
+
+# Helm chart lint & Kubernetes schema validation
+helm lint helm/cloudops-portal --strict
+helm template cloudops-portal helm/cloudops-portal | kubeconform -strict -summary -kubernetes-version 1.31.0
 ```
 
 Every push and pull request triggers [`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml):
@@ -257,8 +263,9 @@ Every push and pull request triggers [`.github/workflows/ci-cd.yml`](./.github/w
 2. **PostgreSQL 16 & Alembic Integration**: runs `alembic upgrade head` and full `pytest` suite against a real `postgres:16-alpine` service container.
 3. **Frontend Quality**: `vitest` component/i18n unit tests + code-split `vite build` type-checked production bundle (Node 22).
 4. **IaC & Supply-Chain Security**: `terraform validate` (with automated PR validation summary comments), **Checkov** IaC policy scan, and **Trivy** filesystem vulnerability scan.
-5. **Container Build & CVE Scan**: Multi-stage Docker builds for backend & frontend, **Trivy** image CVE scanning, and publish to **GHCR**.
-6. **Keyless Deployment**: Assumes an AWS IAM role via **GitHub OIDC** (no static AWS keys in GitHub Secrets) and triggers remote pull + restart on EC2 via **AWS Systems Manager (SSM)**.
+5. **Kubernetes / Helm Validation**: `helm lint --strict`, `helm template` rendering checks (default values + optional toggles disabled), and **`kubeconform -strict`** schema validation against Kubernetes 1.31 APIs.
+6. **Container Build & CVE Scan**: Multi-stage Docker builds for backend & frontend, **Trivy** image CVE scanning, and publish to **GHCR**.
+7. **Keyless Deployment**: Assumes an AWS IAM role via **GitHub OIDC** (no static AWS keys in GitHub Secrets) and triggers remote pull + restart on EC2 via **AWS Systems Manager (SSM)**.
 
 ---
 
@@ -268,6 +275,15 @@ Every push and pull request triggers [`.github/workflows/ci-cd.yml`](./.github/w
 - **Reproducible Python builds across local Python 3.14 & Docker Python 3.12**: Separated flexible local development ranges (`backend/requirements.txt`) from strictly pinned production/CI dependencies (`backend/requirements.lock`) to avoid `pydantic-core` Rust compilation mismatches.
 - **Node 20 `undici` / Vitest compatibility in CI**: Upgraded the CI frontend runner to Node 22 LTS to eliminate `undici` stream decompression errors in Vitest while keeping builds fast and reproducible.
 - **Preventing Terraform lock files from leaking into Git**: Added `*.tfstate.lock.info` alongside `*.tfstate*` and `terraform.tfvars` in `.gitignore` after an interrupted local plan left a temporary lock file behind.
+
+---
+
+## Roadmap ("What I'd Do Next")
+
+- **OpenTelemetry Exporter (Grafana Tempo / Jaeger)**: Export the existing W3C `traceparent` correlation headers as full distributed traces via OTLP so API latency, DB queries, and runbook executions share a single trace waterfall.
+- **Managed Terraform Remote State & CI Plan/Apply**: Bootstrap the [`terraform/backend.tf.example`](./terraform/backend.tf.example) S3 + DynamoDB backend (or native S3 `use_lockfile = true`) with dedicated read-only plan and protected apply OIDC roles.
+- **End-to-End Browser Tests with Playwright**: Add automated E2E tests in CI covering RBAC login, Chaos → SLO burn-rate updates, Runbook execution, and PDF/JSON exports.
+- **Multi-Environment GitOps Delivery (Argo CD)**: Promote the CI-validated Helm chart across `dev`, `staging`, and `prod` Kubernetes namespaces with automated drift sync and rollback policies.
 
 ---
 

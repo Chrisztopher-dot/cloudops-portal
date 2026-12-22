@@ -18,3 +18,14 @@ terraform {
     encrypt        = true
   }
 }
+
+# Alternative (Terraform >= 1.10): Native S3 state locking (no DynamoDB table needed)
+# terraform {
+#   backend "s3" {
+#     bucket       = "cloudops-tfstate-REPLACE_WITH_ACCOUNT_ID"
+#     key          = "cloudops-portal/prod/terraform.tfstate"
+#     region       = "eu-north-1"
+#     encrypt      = true
+#     use_lockfile = true
+#   }
+# }

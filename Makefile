@@ -1,4 +1,4 @@
-.PHONY: up down prod logs test lint seed build-frontend tf-validate tf-plan cli-status clean
+.PHONY: up down prod logs test lint seed build-frontend tf-validate tf-plan helm-lint cli-status clean
 
 up:
 	docker compose up -d --build
@@ -30,6 +30,9 @@ tf-validate:
 
 tf-plan:
 	terraform -chdir=terraform plan -compact-warnings
+
+helm-lint:
+	helm lint helm/cloudops-portal --strict && helm template cloudops-portal helm/cloudops-portal | kubeconform -strict -summary -kubernetes-version 1.31.0
 
 cli-status:
 	./cli/cloudops.py status && ./cli/cloudops.py audit

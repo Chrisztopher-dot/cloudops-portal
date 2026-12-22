@@ -129,6 +129,37 @@ jobs:
           soft_fail: true
           compact: true
 
+  helm-validate:
+    name: Helm Lint, Template & Kubeconform Validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+        with:
+          version: "v3.22.2"
+      - name: Install kubeconform
+        run: |
+          KUBECONFORM_VERSION="v0.8.0"
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" -o /tmp/kubeconform.tar.gz
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/CHECKSUMS" -o /tmp/kubeconform.checksums
+          (cd /tmp && grep "kubeconform-linux-amd64.tar.gz" kubeconform.checksums | sed 's/kubeconform-linux-amd64.tar.gz/kubeconform.tar.gz/' | sha256sum -c -)
+          tar -xzf /tmp/kubeconform.tar.gz -C /tmp kubeconform
+          sudo mv /tmp/kubeconform /usr/local/bin/kubeconform
+          kubeconform -v
+      - name: Helm Lint (strict)
+        run: helm lint helm/cloudops-portal --strict
+      - name: Helm Template & Kubeconform Schema Validation (default values)
+        run: |
+          helm template cloudops-portal helm/cloudops-portal \
+            | kubeconform -strict -summary -kubernetes-version 1.31.0
+      - name: Helm Template & Kubeconform Schema Validation (optional toggles disabled)
+        run: |
+          helm template cloudops-portal helm/cloudops-portal \
+            --set ingress.tls.enabled=false \
+            --set backend.autoscaling.enabled=false \
+            --set networkPolicy.enabled=false \
+            | kubeconform -strict -summary -kubernetes-version 1.31.0
+
   dependency-trivy-scan:
     name: Trivy Dependency & Config Scan
     runs-on: ubuntu-latest
@@ -145,7 +176,7 @@ jobs:
 
   docker-build-scan-push:
     name: Build, Trivy-Scan & Push Images to GHCR
-    needs: [backend-lint-test, backend-postgres-alembic, frontend-test-build, terraform-validate-checkov, dependency-trivy-scan]
+    needs: [backend-lint-test, backend-postgres-alembic, frontend-test-build, terraform-validate-checkov, helm-validate, dependency-trivy-scan]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
