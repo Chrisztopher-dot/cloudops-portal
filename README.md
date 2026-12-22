@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Async-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![React 18](https://img.shields.io/badge/React-18%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)](https://react.dev/)
+[![React 19](https://img.shields.io/badge/React-19%20%2B%20TypeScript-61DAFB?logo=react&logoColor=black)](https://react.dev/)
 [![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Redis 7](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)](https://redis.io/)
 [![Terraform](https://img.shields.io/badge/Terraform-Modular%20IaC-7B42BC?logo=terraform&logoColor=white)](https://www.terraform.io/)
@@ -117,11 +117,11 @@ flowchart LR
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | React 18, TypeScript, Vite 6, Tailwind CSS, Recharts, Lucide Icons, Vitest, React Testing Library, PWA Manifest |
+| **Frontend** | React 19, TypeScript 7, Vite 8, Tailwind CSS 4, Recharts 3, Lucide Icons, Vitest 5, React Testing Library, PWA Manifest |
 | **Backend** | Python 3.12, FastAPI, SQLAlchemy 2 (async), Alembic, Pydantic v2, `boto3`, `psutil`, `prometheus-fastapi-instrumentator`, Ruff, Pytest |
 | **Data & Caching** | PostgreSQL 16 (production / Docker), SQLite + `aiosqlite` (lightweight local mode), Redis 7 |
-| **Edge & Observability** | Nginx (reverse proxy, non-root `nginx-unprivileged` frontend on `:8080`, HSTS, CSP, X-Frame-Options, gzip, rate limiting), Prometheus 3.17, Grafana |
-| **Infrastructure & CI/CD** | Modular Terraform (1.17 in CI; VPC, Security Groups, IAM Instance Profile, EC2, CloudWatch, GitHub OIDC), Docker multi-stage builds, GHCR, GitHub Actions (Node 24-ready), Helm / `kubeconform`, Trivy, Checkov, AWS SSM |
+| **Edge & Observability** | Nginx (reverse proxy, non-root `nginx-unprivileged` frontend on `:8080`, HSTS, CSP, X-Frame-Options, gzip, rate limiting), Prometheus 3.17, Grafana 13.4 |
+| **Infrastructure & CI/CD** | Modular Terraform (1.17 in CI, AWS Provider v6; VPC, Security Groups, IAM Instance Profile, EC2, CloudWatch, GitHub OIDC), Docker multi-stage builds, GHCR, GitHub Actions (Node 24-ready), Helm / `kubeconform`, Trivy, Checkov, AWS SSM |
 
 ---
 
