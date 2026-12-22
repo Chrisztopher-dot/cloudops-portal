@@ -1,4 +1,4 @@
-# CloudOps Portal (v2.0) — Enterprise Infrastructure & Platform Control Plane
+# CloudOps Portal — Enterprise Infrastructure & Platform Control Plane
 
 [![CI/CD & DevSecOps](https://github.com/Chrisztopher-dot/cloudops-portal/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Chrisztopher-dot/cloudops-portal/actions/workflows/ci-cd.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
@@ -211,8 +211,7 @@ terraform apply
 - **Least-Privilege IAM**: EC2 runs with an IAM Instance Profile scoped to read-only EC2/CloudWatch/Cost Explorer + AWS SSM (`AmazonSSMManagedInstanceCore`) — zero long-lived AWS access keys on the host.
 - **Strict Network Ingress**: Security Groups restrict SSH (`22`) and management traffic to an explicit `/32` CIDR block; PostgreSQL (`5432`) and Redis (`6379`) are bound strictly to internal Docker networks and never exposed publicly.
 - **Prebuilt GHCR Images & 2 GB Swap**: `docker-compose.prod.yml` pulls prebuilt container images directly from GitHub Container Registry (`ghcr.io`) instead of compiling on the instance, while `user_data.sh.tpl` configures a 2 GB swapfile so even a Free-Tier `t3.micro` (1 GB RAM) runs smoothly.
-- **Production Auth Gate & Fail-Fast Secrets**: Setting `ENVIRONMENT=production` requires valid `HS256`-pinned JWT authentication on all `/api/*` endpoints, disables `/docs`/`/redoc`/demo role-switching (`403 Forbidden`), skips seeding demo `sre`/`viewer` passwords, and refuses startup if `JWT_SECRET`, `ADMIN_PASSWORD`, or `CORS_ORIGINS` use weak/default values. `docker-compose.prod.yml` enforces fail-closed `${VAR:?...}` secrets and `no-new-privileges:true`.
-- **SSRF & Header Hardening**: Outbound alert webhooks enforce HTTPS + public-IP resolution (blocking loopback, RFC1918, and `169.254.169.254` IMDS); FastAPI mirrors Nginx's security headers (`nosniff`, `DENY`, `Referrer-Policy`, `Permissions-Policy`).
+- **Production Auth Gate**: Setting `ENVIRONMENT=production` requires valid JWT authentication on all `/api/*` endpoints and returns `403 Forbidden` on demo role-switching routes.
 - **Static Elastic IP (`aws_eip`) & HTTPS / TLS**: Terraform attaches a persistent Elastic IP so DNS never breaks across restarts; run `./scripts/setup-https.sh <your-domain> <your-email>` on EC2 to provision Let's Encrypt certificates via Certbot and enable HSTS in Nginx.
 - **Secret Hygiene**: `.env`, `terraform.tfvars`, `*.tfstate`, `*.pem`, `*.key`, and local SQLite databases are excluded via `.gitignore`.
 - **Team Remote State & Locking**: For shared/production state, copy [`terraform/backend.tf.example`](./terraform/backend.tf.example) to `terraform/backend.tf` (encrypted, versioned S3 + DynamoDB locking, or Terraform 1.10+ native S3 `use_lockfile = true`). Rationale is documented in [ADR-005](./docs/adr/005-terraform-remote-state-and-locking.md).
@@ -285,15 +284,6 @@ Every push and pull request triggers [`.github/workflows/ci-cd.yml`](./.github/w
 - **Managed Terraform Remote State & CI Plan/Apply**: Bootstrap the [`terraform/backend.tf.example`](./terraform/backend.tf.example) S3 + DynamoDB backend (or native S3 `use_lockfile = true`) with dedicated read-only plan and protected apply OIDC roles.
 - **End-to-End Browser Tests with Playwright**: Add automated E2E tests in CI covering RBAC login, Chaos → SLO burn-rate updates, Runbook execution, and PDF/JSON exports.
 - **Multi-Environment GitOps Delivery (Argo CD)**: Promote the CI-validated Helm chart across `dev`, `staging`, and `prod` Kubernetes namespaces with automated drift sync and rollback policies.
-
----
-
-## What's New in README v2.0
-
-- Added **SLO & Error Budget**, **One-Click Runbook Automation**, **W3C Distributed Tracing (`traceparent`)**, **PDF/JSON exports**, and **30s Demo Tour**.
-- Added **Kubernetes / Helm CI validation** (`helm lint --strict`, `helm template`, `kubeconform -strict`) and **PostgreSQL 16 + Alembic** CI integration tests.
-- Added **[ADR-005](./docs/adr/005-terraform-remote-state-and-locking.md)** (Terraform S3 remote state + DynamoDB / native `use_lockfile = true` locking) and **Roadmap**.
-- Completed **security hardening pass**: fail-fast production secret validation, fail-closed `docker-compose.prod.yml` (`${VAR:?...}` + `no-new-privileges:true`), `alg=HS256` JWT pinning, no default demo accounts in production, inactive-account login guard, webhook SSRF protection, and `chmod 600` permissions on local state/tfvars/SQLite files.
 
 ---
 
