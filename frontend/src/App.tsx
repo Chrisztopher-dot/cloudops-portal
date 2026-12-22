@@ -608,8 +608,8 @@ export default function App() {
           </div>
         )}
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-6 pb-24 sm:px-7 md:py-8">
-          <p className="mb-6 text-xs text-slate-400">{t(currentNav.subtitleKey)}</p>
+        <main className="mx-auto w-full max-w-[1440px] flex-1 px-4 pt-5 pb-24 sm:px-7 md:py-6">
+          <p className="mb-4 text-xs text-slate-400">{t(currentNav.subtitleKey)}</p>
           {activeModule === "observability" && (
             <ExecutiveSummaryBar onNavigate={setActiveModule} refreshSignal={refreshSignal} />
           )}

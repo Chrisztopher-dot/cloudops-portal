@@ -23,9 +23,18 @@ interface Props {
   refreshSignal: number;
 }
 
+const LOCALE_BY_LANG: Record<string, string> = {
+  en: "en-US",
+  sv: "sv-SE",
+  de: "de-DE",
+  es: "es-ES",
+  fr: "fr-FR",
+};
+
 export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal }) => {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [summary, setSummary] = useState<SummaryData | null>(null);
+  const locale = LOCALE_BY_LANG[lang] || "en-US";
 
   useEffect(() => {
     let mounted = true;
@@ -137,8 +146,8 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
       id: "finops",
       key: "finops" as ModuleKey,
       label: t("exec.eomForecast"),
-      value: `$${Math.round(summary.forecastUsd).toLocaleString()}`,
-      meta: `$${summary.budgetUsd.toLocaleString()} ${t("exec.ofBudget")}`,
+      value: `$${Math.round(summary.forecastUsd).toLocaleString(locale)}`,
+      meta: `$${summary.budgetUsd.toLocaleString(locale)} ${t("exec.ofBudget")}`,
       accent: "text-sky-300",
       iconBg: "bg-sky-500/12 text-sky-400 ring-sky-500/25",
       icon: DollarSign,
@@ -146,33 +155,43 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
   ];
 
   return (
-    <div className="mb-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 xl:grid-cols-6">
-      {pills.map((p) => {
-        const Icon = p.icon;
-        return (
-          <button
-            key={p.id}
-            onClick={() => onNavigate(p.key)}
-            className="group relative flex h-full items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-3 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/30 hover:bg-white/[0.045] sm:gap-3 sm:px-4 sm:py-3.5"
-          >
-            <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-1 sm:h-9 sm:w-9 ${p.iconBg}`}>
-              <Icon className="h-4 w-4" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-1">
-                <span className="truncate text-[9.5px] font-semibold uppercase tracking-[0.04em] text-slate-400 sm:text-[10px] sm:tracking-[0.12em]">
-                  {p.label}
-                </span>
-                <ArrowUpRight className="h-3 w-3 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-400" />
+    <section className="mb-5 border-b border-white/[0.06] pb-5">
+      <div className="mb-2.5 flex items-center justify-between">
+        <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-slate-500">
+          Platform Executive Summary
+        </span>
+        <span className="hidden font-mono text-[10px] text-slate-600 sm:inline">
+          Click any KPI to drill down
+        </span>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
+        {pills.map((p) => {
+          const Icon = p.icon;
+          return (
+            <button
+              key={p.id}
+              onClick={() => onNavigate(p.key)}
+              className="group relative flex h-full items-center gap-2.5 rounded-xl border border-white/[0.07] bg-gradient-to-b from-white/[0.04] to-white/[0.015] px-3 py-2.5 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/35 hover:from-white/[0.06] hover:to-white/[0.025] sm:px-3.5 sm:py-2.5"
+            >
+              <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ${p.iconBg}`}>
+                <Icon className="h-4 w-4" />
               </div>
-              <div className={`mt-0.5 font-mono text-base font-semibold leading-tight tabular-nums ${p.accent}`}>
-                {p.value}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="truncate text-[9.5px] font-semibold uppercase tracking-[0.05em] text-slate-400 sm:text-[10px] sm:tracking-[0.1em]">
+                    {p.label}
+                  </span>
+                  <ArrowUpRight className="h-3 w-3 shrink-0 text-slate-600 transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-sky-400" />
+                </div>
+                <div className={`mt-0.5 font-mono text-[15px] font-semibold leading-tight tabular-nums ${p.accent}`}>
+                  {p.value}
+                </div>
+                <div className="truncate text-[10px] text-slate-500">{p.meta}</div>
               </div>
-              <div className="truncate text-[10px] text-slate-500">{p.meta}</div>
-            </div>
-          </button>
-        );
-      })}
-    </div>
+            </button>
+          );
+        })}
+      </div>
+    </section>
   );
 };
