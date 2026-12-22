@@ -164,6 +164,7 @@ async def test_incidents_sla_postmortems_and_security_audit(client):
 
     create = await client.post(
         "/api/incidents",
+        headers=headers,
         json={
             "title": "API Gateway 502 i eu-north-1",
             "description": "Testincident för SLA & webhook",
@@ -177,7 +178,7 @@ async def test_incidents_sla_postmortems_and_security_audit(client):
     inc = create.json()
     assert inc["sla_target_minutes"] == 60
 
-    patch = await client.patch(f"/api/incidents/{inc['id']}", json={"status": "Löst"})
+    patch = await client.patch(f"/api/incidents/{inc['id']}", headers=headers, json={"status": "Löst"})
     assert patch.status_code == 200
     assert patch.json()["resolved_at"] is not None
 
@@ -321,3 +322,63 @@ def test_webhook_ssrf_guard_blocks_internal_targets():
     assert _is_safe_webhook_url("https://10.0.0.5/internal") is False
     assert _is_safe_webhook_url("https://localhost:8000/api/health") is False
     assert _is_safe_webhook_url("https://8.8.8.8/webhook") is True
+
+
+def test_pbkdf2_600k_and_legacy_120k_backwards_compatibility():
+    import hashlib
+
+    from app.auth import PBKDF2_ITERATIONS, hash_password, verify_password
+
+    new_hash = hash_password("StrongTestPass!123")
+    assert new_hash.startswith(f"pbkdf2_sha256${PBKDF2_ITERATIONS}$")
+    assert verify_password("StrongTestPass!123", new_hash) is True
+    assert verify_password("wrong", new_hash) is False
+
+    # Legacy 2-part hash (120,000 iterations) must continue verifying cleanly
+    salt = "abcdef0123456789abcdef0123456789"
+    legacy_dk = hashlib.pbkdf2_hmac("sha256", b"cloudops", salt.encode("utf-8"), 120_000).hex()
+    legacy_hash = f"{salt}${legacy_dk}"
+    assert verify_password("cloudops", legacy_hash) is True
+    assert verify_password("wrong", legacy_hash) is False
+
+
+@pytest.mark.asyncio
+async def test_incident_mutations_enforce_rbac(client):
+    viewer_token = await _get_token(client, "viewer")
+    sre_token = await _get_token(client, "sre")
+    viewer_headers = {"Authorization": f"Bearer {viewer_token}"}
+    sre_headers = {"Authorization": f"Bearer {sre_token}"}
+
+    # Viewer cannot create incidents
+    denied_create = await client.post(
+        "/api/incidents",
+        headers=viewer_headers,
+        json={
+            "title": "Unauthorized incident",
+            "description": "Should be blocked",
+            "priority": "P3",
+            "status": "Öppen",
+            "service": "Core API",
+            "assignee": "Viewer",
+        },
+    )
+    assert denied_create.status_code == 403
+
+    # SRE can create, but cannot delete (admin-only)
+    created = await client.post(
+        "/api/incidents",
+        headers=sre_headers,
+        json={
+            "title": "SRE created incident",
+            "description": "RBAC check",
+            "priority": "P3",
+            "status": "Öppen",
+            "service": "Core API",
+            "assignee": "SRE",
+        },
+    )
+    assert created.status_code == 201
+    inc_id = created.json()["id"]
+
+    denied_delete = await client.delete(f"/api/incidents/{inc_id}", headers=sre_headers)
+    assert denied_delete.status_code == 403

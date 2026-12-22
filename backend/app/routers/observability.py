@@ -156,7 +156,7 @@ async def delete_endpoint(
 ):
     ep = await db.get(MonitoredEndpoint, endpoint_id)
     if not ep:
-        raise HTTPException(status_code=404, detail="Endpoint hittades inte")
+        raise HTTPException(status_code=404, detail="Endpoint not found.")
     name = ep.name
     await db.delete(ep)
     await db.commit()

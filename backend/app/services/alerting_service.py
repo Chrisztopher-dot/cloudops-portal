@@ -65,7 +65,7 @@ async def dispatch_alert(
             "timestamp": now.isoformat(),
         }
 
-        status_text = "200 OK (Simulerad demo-webhook)"
+        status_text = "200 OK (Simulated demo webhook)"
         is_demo = "CLOUDOPS_DEMO" in wh.url or "demo" in wh.url.lower()
         if not is_demo:
             if not _is_safe_webhook_url(wh.url):
@@ -76,7 +76,7 @@ async def dispatch_alert(
                         resp = await client.post(wh.url, json=payload)
                         status_text = f"HTTP {resp.status_code}"
                 except Exception as exc:
-                    status_text = f"Fel: {type(exc).__name__}"
+                    status_text = f"Error: {type(exc).__name__}"
 
         wh.last_status = status_text
         wh.last_triggered_at = now

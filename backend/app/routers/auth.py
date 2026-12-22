@@ -19,7 +19,7 @@ async def login(payload: LoginRequest, request: Request, db: AsyncSession = Depe
     if not user or not user.is_active or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Felaktig e-postadress eller lösenord",
+            detail="Invalid email address or password.",
         )
     token = create_access_token(user)
     client_ip = request.client.host if request.client else "127.0.0.1"
@@ -41,12 +41,12 @@ async def demo_switch_role(payload: DemoSwitchRequest, request: Request, db: Asy
     if settings.environment == "production" or not settings.allow_demo_switch:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Demo-rollväxling är inaktiverad i produktion. Logga in med e-post och lösenord.",
+            detail="Demo role switching is disabled in production. Sign in with email and password.",
         )
     res = await db.execute(select(User).where(User.role == payload.role))
     user = res.scalar_one_or_none()
     if not user or not user.is_active:
-        raise HTTPException(status_code=404, detail="Demo-roll hittades inte")
+        raise HTTPException(status_code=404, detail="Demo role not found.")
     token = create_access_token(user)
     client_ip = request.client.host if request.client else "127.0.0.1"
     await record_audit(

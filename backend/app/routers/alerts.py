@@ -47,7 +47,7 @@ async def delete_webhook(
 ):
     wh = await db.get(AlertWebhook, webhook_id)
     if not wh:
-        raise HTTPException(status_code=404, detail="Webhook hittades inte")
+        raise HTTPException(status_code=404, detail="Webhook not found.")
     name = wh.name
     await db.delete(wh)
     await db.commit()

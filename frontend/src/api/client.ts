@@ -167,7 +167,7 @@ export const api = {
       },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) throw new Error(`Kunde inte ladda ner ZIP (HTTP ${res.status})`);
+    if (!res.ok) throw new Error(`Failed to download ZIP (HTTP ${res.status})`);
     return res.blob();
   },
 

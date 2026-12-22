@@ -27,16 +27,29 @@ def _b64url_decode(data: str) -> bytes:
     return base64.urlsafe_b64decode(data + padding)
 
 
+PBKDF2_ITERATIONS = 600_000
+LEGACY_PBKDF2_ITERATIONS = 120_000
+
+
 def hash_password(password: str) -> str:
     salt = secrets.token_hex(16)
-    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
-    return f"{salt}${dk.hex()}"
+    dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), PBKDF2_ITERATIONS)
+    return f"pbkdf2_sha256${PBKDF2_ITERATIONS}${salt}${dk.hex()}"
 
 
 def verify_password(password: str, stored_hash: str) -> bool:
     try:
-        salt, expected_hex = stored_hash.split("$", 1)
-        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), 120_000)
+        parts = stored_hash.split("$")
+        if len(parts) == 4 and parts[0] == "pbkdf2_sha256":
+            iterations = int(parts[1])
+            salt, expected_hex = parts[2], parts[3]
+        elif len(parts) == 2:
+            # Backwards compatibility for legacy 120k-iteration hashes
+            iterations = LEGACY_PBKDF2_ITERATIONS
+            salt, expected_hex = parts[0], parts[1]
+        else:
+            return False
+        dk = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt.encode("utf-8"), iterations)
         return hmac.compare_digest(dk.hex(), expected_hex)
     except ValueError:
         return False
@@ -78,7 +91,7 @@ def decode_access_token(token: str) -> dict[str, Any]:
     except Exception as exc:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Ogiltig eller utgången JWT-token",
+            detail="Invalid or expired JWT token.",
         ) from exc
 
 
@@ -102,7 +115,7 @@ async def get_current_user_optional(
 
 
 def require_roles(*allowed_roles: str):
-    """RBAC dependency. Enforces role check for authenticated users (and defaults to admin only if unauthenticated? No — requires valid role)."""
+    """RBAC dependency requiring an authenticated user whose role is in allowed_roles."""
 
     async def _checker(
         request: Request,
@@ -112,17 +125,17 @@ def require_roles(*allowed_roles: str):
         if creds is None:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
-                detail="Autentisering krävs för denna åtgärd. Logga in eller välj roll i sidomenyn.",
+                detail="Authentication required. Sign in or switch role in the sidebar.",
             )
         user = await get_current_user_optional(request, creds, db)
         if user is None or not user.is_active:
-            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Användare hittades inte")
+            raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="User not found or inactive.")
         if user.role not in allowed_roles:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
                 detail=(
-                    f"Åtkomst nekad (RBAC): Din roll '{user.role}' saknar behörighet. "
-                    f"Kräver: {', '.join(allowed_roles)}."
+                    f"Access denied (RBAC): role '{user.role}' lacks permission. "
+                    f"Requires: {', '.join(allowed_roles)}."
                 ),
             )
         return user

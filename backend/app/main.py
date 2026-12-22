@@ -86,7 +86,7 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
             if not allowed:
                 return JSONResponse(
                     status_code=429,
-                    content={"detail": "Rate limit överskriden. Försök igen om en stund."},
+                    content={"detail": "Rate limit exceeded. Please try again shortly."},
                     headers={"X-Request-ID": req_id, "X-Trace-ID": trace_id, "traceparent": traceparent},
                 )
 
@@ -98,7 +98,7 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
                 if not auth_header.startswith("Bearer "):
                     return JSONResponse(
                         status_code=401,
-                        content={"detail": "Autentisering krävs. Logga in med JWT."},
+                        content={"detail": "Authentication required. Sign in with a JWT bearer token."},
                         headers={"X-Request-ID": req_id, "X-Trace-ID": trace_id, "traceparent": traceparent},
                     )
                 try:
@@ -107,7 +107,7 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
                 except Exception:
                     return JSONResponse(
                         status_code=401,
-                        content={"detail": "Ogiltig eller utgången JWT-token."},
+                        content={"detail": "Invalid or expired JWT token."},
                         headers={"X-Request-ID": req_id, "X-Trace-ID": trace_id, "traceparent": traceparent},
                     )
 

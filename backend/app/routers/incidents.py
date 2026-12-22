@@ -131,11 +131,11 @@ async def execute_runbook_action(
 ):
     inc = await db.get(Incident, incident_id)
     if not inc:
-        raise HTTPException(status_code=404, detail="Incident hittades inte")
+        raise HTTPException(status_code=404, detail="Incident not found.")
 
     spec = RUNBOOK_CATALOG.get(payload.action)
     if not spec:
-        raise HTTPException(status_code=400, detail=f"Okänd runbook-åtgärd: {payload.action}")
+        raise HTTPException(status_code=400, detail=f"Unknown runbook action: {payload.action}")
 
     now = datetime.now(UTC)
     if payload.resolve_incident:
@@ -199,7 +199,11 @@ async def list_incidents(
 
 
 @router.post("/incidents", response_model=IncidentOut, status_code=201)
-async def create_incident(payload: IncidentCreate, db: AsyncSession = Depends(get_db)):
+async def create_incident(
+    payload: IncidentCreate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_roles("admin", "sre")),
+):
     count_res = await db.execute(select(func.count(Incident.id)))
     seq = (count_res.scalar_one() or 0) + 101
     ticket_key = f"INC-{seq}"
@@ -229,6 +233,7 @@ async def create_incident(payload: IncidentCreate, db: AsyncSession = Depends(ge
         db,
         action="INCIDENT_CREATED",
         module="Incident Management",
+        actor=user.email,
         target=inc.ticket_key,
         details=f"Skapade {inc.priority}-ärende '{inc.title}' ({inc.service})",
         severity="CRITICAL" if inc.priority == "P1" else "WARN" if inc.priority == "P2" else "INFO",
@@ -245,10 +250,15 @@ async def create_incident(payload: IncidentCreate, db: AsyncSession = Depends(ge
 
 
 @router.patch("/incidents/{incident_id}", response_model=IncidentOut)
-async def update_incident(incident_id: int, payload: IncidentUpdate, db: AsyncSession = Depends(get_db)):
+async def update_incident(
+    incident_id: int,
+    payload: IncidentUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_roles("admin", "sre")),
+):
     inc = await db.get(Incident, incident_id)
     if not inc:
-        raise HTTPException(status_code=404, detail="Incident hittades inte")
+        raise HTTPException(status_code=404, detail="Incident not found.")
 
     old_status = inc.status
     data = payload.model_dump(exclude_unset=True)
@@ -278,6 +288,7 @@ async def update_incident(incident_id: int, payload: IncidentUpdate, db: AsyncSe
         db,
         action="INCIDENT_UPDATED",
         module="Incident Management",
+        actor=user.email,
         target=inc.ticket_key,
         details=f"Uppdaterade {inc.ticket_key}: status {old_status} -> {inc.status}, prio={inc.priority}",
     )
@@ -285,10 +296,14 @@ async def update_incident(incident_id: int, payload: IncidentUpdate, db: AsyncSe
 
 
 @router.delete("/incidents/{incident_id}", status_code=204)
-async def delete_incident(incident_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_incident(
+    incident_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_roles("admin")),
+):
     inc = await db.get(Incident, incident_id)
     if not inc:
-        raise HTTPException(status_code=404, detail="Incident hittades inte")
+        raise HTTPException(status_code=404, detail="Incident not found.")
     key = inc.ticket_key
     await db.delete(inc)
     await db.commit()
@@ -297,6 +312,7 @@ async def delete_incident(incident_id: int, db: AsyncSession = Depends(get_db)):
         db,
         action="INCIDENT_DELETED",
         module="Incident Management",
+        actor=user.email,
         target=key,
         details=f"Raderade incident {key}",
         severity="WARN",
@@ -311,7 +327,11 @@ async def list_postmortems(db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/postmortems", response_model=PostMortemOut, status_code=201)
-async def create_postmortem(payload: PostMortemCreate, db: AsyncSession = Depends(get_db)):
+async def create_postmortem(
+    payload: PostMortemCreate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_roles("admin", "sre")),
+):
     pm = PostMortem(**payload.model_dump())
     db.add(pm)
     await db.commit()
@@ -320,6 +340,7 @@ async def create_postmortem(payload: PostMortemCreate, db: AsyncSession = Depend
         db,
         action="POSTMORTEM_CREATED",
         module="Incident Management",
+        actor=user.email,
         target=pm.title,
         details=f"Publicerade {pm.doc_type} ({pm.severity})",
     )
@@ -327,10 +348,15 @@ async def create_postmortem(payload: PostMortemCreate, db: AsyncSession = Depend
 
 
 @router.patch("/postmortems/{pm_id}", response_model=PostMortemOut)
-async def update_postmortem(pm_id: int, payload: PostMortemUpdate, db: AsyncSession = Depends(get_db)):
+async def update_postmortem(
+    pm_id: int,
+    payload: PostMortemUpdate,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_roles("admin", "sre")),
+):
     pm = await db.get(PostMortem, pm_id)
     if not pm:
-        raise HTTPException(status_code=404, detail="Dokument hittades inte")
+        raise HTTPException(status_code=404, detail="Document not found.")
     for k, v in payload.model_dump(exclude_unset=True).items():
         setattr(pm, k, v)
     pm.updated_at = datetime.now(UTC)
@@ -340,6 +366,7 @@ async def update_postmortem(pm_id: int, payload: PostMortemUpdate, db: AsyncSess
         db,
         action="POSTMORTEM_UPDATED",
         module="Incident Management",
+        actor=user.email,
         target=pm.title,
         details=f"Uppdaterade {pm.doc_type}",
     )
@@ -347,10 +374,14 @@ async def update_postmortem(pm_id: int, payload: PostMortemUpdate, db: AsyncSess
 
 
 @router.delete("/postmortems/{pm_id}", status_code=204)
-async def delete_postmortem(pm_id: int, db: AsyncSession = Depends(get_db)):
+async def delete_postmortem(
+    pm_id: int,
+    db: AsyncSession = Depends(get_db),
+    user: User = Depends(require_roles("admin")),
+):
     pm = await db.get(PostMortem, pm_id)
     if not pm:
-        raise HTTPException(status_code=404, detail="Dokument hittades inte")
+        raise HTTPException(status_code=404, detail="Document not found.")
     title = pm.title
     await db.delete(pm)
     await db.commit()
@@ -358,6 +389,7 @@ async def delete_postmortem(pm_id: int, db: AsyncSession = Depends(get_db)):
         db,
         action="POSTMORTEM_DELETED",
         module="Incident Management",
+        actor=user.email,
         target=title,
         details="Tog bort Post-mortem/Runbook-dokument",
         severity="WARN",
