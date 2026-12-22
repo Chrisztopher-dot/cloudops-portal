@@ -382,3 +382,15 @@ async def test_incident_mutations_enforce_rbac(client):
 
     denied_delete = await client.delete(f"/api/incidents/{inc_id}", headers=sre_headers)
     assert denied_delete.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_webhook_urls_are_masked_in_api_responses(client):
+    resp = await client.get("/api/alerts/webhooks")
+    assert resp.status_code == 200
+    hooks = resp.json()
+    assert len(hooks) >= 1
+    for hook in hooks:
+        assert "CLOUDOPS_DEMO" not in hook["url"]
+        assert "****" in hook["url"]
+        assert hook["url"].startswith("https://")

@@ -1,7 +1,8 @@
 from datetime import datetime
 from typing import Literal
+from urllib.parse import urlparse
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_serializer
 
 
 # --- Observability ---
@@ -200,6 +201,15 @@ class AlertWebhookOut(BaseModel):
     last_status: str
     last_triggered_at: datetime | None
     created_at: datetime
+
+    @field_serializer("url")
+    def _mask_webhook_url(self, url: str) -> str:
+        parsed = urlparse(url)
+        if not parsed.scheme or not parsed.netloc:
+            return "****"
+        segments = [seg for seg in parsed.path.split("/") if seg]
+        prefix = f"/{segments[0]}" if segments else ""
+        return f"{parsed.scheme}://{parsed.netloc}{prefix}/...****"
 
 
 # --- Audit Logs ---

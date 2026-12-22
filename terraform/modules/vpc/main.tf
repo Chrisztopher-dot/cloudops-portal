@@ -17,6 +17,7 @@ resource "aws_internet_gateway" "this" {
 }
 
 resource "aws_subnet" "public" {
+  #checkov:skip=CKV_AWS_130:Public ingress subnet intentionally assigns public IPs for single-host reverse proxy without NAT Gateway
   count                   = length(var.availability_zones)
   vpc_id                  = aws_vpc.this.id
   cidr_block              = cidrsubnet(var.vpc_cidr, 8, count.index + 1)

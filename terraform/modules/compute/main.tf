@@ -9,6 +9,8 @@ data "aws_ami" "al2023" {
 }
 
 resource "aws_instance" "cloudops" {
+  #checkov:skip=CKV_AWS_88:Single-host control plane uses a static Elastic IP with strict SG, IMDSv2, and SSM instead of an ALB + NAT Gateway
+  #checkov:skip=CKV_AWS_126:Detailed 1-minute monitoring omitted for Free-Tier t3.micro cost control; standard CloudWatch metrics remain active
   ami                         = data.aws_ami.al2023.id
   instance_type               = var.instance_type
   subnet_id                   = var.subnet_id
@@ -16,6 +18,7 @@ resource "aws_instance" "cloudops" {
   iam_instance_profile        = var.iam_instance_profile
   key_name                    = var.key_name
   associate_public_ip_address = true
+  ebs_optimized               = true
 
   metadata_options {
     http_endpoint               = "enabled"

@@ -126,7 +126,7 @@ jobs:
         with:
           directory: terraform
           framework: terraform
-          soft_fail: true
+          soft_fail: false
           compact: true
 
   helm-validate:

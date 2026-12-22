@@ -1,4 +1,6 @@
 resource "aws_security_group" "edge" {
+  #checkov:skip=CKV_AWS_260:Port 80 open strictly for Let's Encrypt ACME HTTP-01 challenge and redirect to HTTPS; CIDR configurable via allowed_web_cidrs
+  #checkov:skip=CKV_AWS_382:Outbound internet access required for GHCR image pulls, OS security patches, and AWS SSM endpoints
   name        = "${var.project_name}-${var.environment}-edge-sg"
   description = "Strict ingress for CloudOps Portal reverse proxy"
   vpc_id      = var.vpc_id
@@ -41,6 +43,7 @@ resource "aws_security_group" "edge" {
 }
 
 resource "aws_security_group" "internal" {
+  #checkov:skip=CKV_AWS_382:VPC egress allows AWS API and patch traffic via VPC routing; restrict with NAT/VPC endpoints in multi-tier prod
   name        = "${var.project_name}-${var.environment}-internal-sg"
   description = "Internal VPC-only communication for DB/Redis/Metrics"
   vpc_id      = var.vpc_id
@@ -54,6 +57,7 @@ resource "aws_security_group" "internal" {
   }
 
   egress {
+    description = "Allow outbound internal and VPC-routed traffic"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"

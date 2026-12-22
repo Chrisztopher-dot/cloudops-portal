@@ -15,6 +15,7 @@ resource "aws_iam_role" "ec2_role" {
 
 # Least-privilege read-only policy for CloudOps Portal boto3 observability & compliance auditor
 resource "aws_iam_role_policy" "ec2_cloudwatch_readonly" {
+  #checkov:skip=CKV_AWS_355:EC2 Describe* and CloudWatch List/GetMetric* actions require Resource '*' in AWS IAM
   name = "${var.project_name}-${var.environment}-observability-ro"
   role = aws_iam_role.ec2_role.id
 
