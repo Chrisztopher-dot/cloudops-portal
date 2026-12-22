@@ -3,7 +3,7 @@
 alembic==1.14.0
 aiosqlite==0.22.1
 asyncpg==0.32.0
-boto3==1.45.5
+boto3==1.45.7
 fastapi==0.168.4
 httpx==0.29.0
 prometheus-client==0.27.0
