@@ -17,6 +17,7 @@ from app.seed import seed_database
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
+    settings.validate_production_secrets()
     await init_db()
     await cache_client.connect()
     if settings.auto_seed:
@@ -27,20 +28,24 @@ async def lifespan(_app: FastAPI):
     await cache_client.close()
 
 
+_is_prod = settings.environment.lower() == "production"
 app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description="Enterprise Infrastructure & Platform Control Plane API",
+    docs_url=None if _is_prod else "/docs",
+    redoc_url=None if _is_prod else "/redoc",
+    openapi_url=None if _is_prod else "/openapi.json",
     lifespan=lifespan,
 )
 
-origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip() and o.strip() != "*"]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=origins or ["*"],
+    allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID", "X-Trace-ID", "traceparent"],
 )
 
 
@@ -58,7 +63,17 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
 
     req_token = request_id_ctx.set(req_id)
     trace_token = trace_id_ctx.set(trace_id)
-    actor_token = actor_ctx.set("platform-admin")
+    actor_token = actor_ctx.set("anonymous")
+
+    def _apply_security_headers(resp):
+        resp.headers["X-Request-ID"] = req_id
+        resp.headers["X-Trace-ID"] = trace_id
+        resp.headers["traceparent"] = traceparent
+        resp.headers.setdefault("X-Content-Type-Options", "nosniff")
+        resp.headers.setdefault("X-Frame-Options", "DENY")
+        resp.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        resp.headers.setdefault("Permissions-Policy", "geolocation=(), microphone=(), camera=()")
+        return resp
 
     try:
         if request.url.path.startswith("/api/") and request.url.path != "/api/health":
@@ -98,16 +113,10 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
 
             response = await call_next(request)
             response.headers["X-RateLimit-Remaining"] = str(remaining)
-            response.headers["X-Request-ID"] = req_id
-            response.headers["X-Trace-ID"] = trace_id
-            response.headers["traceparent"] = traceparent
-            return response
+            return _apply_security_headers(response)
 
         response = await call_next(request)
-        response.headers["X-Request-ID"] = req_id
-        response.headers["X-Trace-ID"] = trace_id
-        response.headers["traceparent"] = traceparent
-        return response
+        return _apply_security_headers(response)
     finally:
         request_id_ctx.reset(req_token)
         trace_id_ctx.reset(trace_token)

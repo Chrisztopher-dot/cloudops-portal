@@ -63,6 +63,9 @@ def create_access_token(user: User, expires_in_seconds: int = 86400) -> str:
 def decode_access_token(token: str) -> dict[str, Any]:
     try:
         h_b64, p_b64, s_b64 = token.split(".")
+        header = json.loads(_b64url_decode(h_b64).decode("utf-8"))
+        if header.get("alg") != "HS256" or header.get("typ", "JWT") != "JWT":
+            raise ValueError("Unsupported JWT algorithm or type")
         signing_input = f"{h_b64}.{p_b64}".encode("ascii")
         expected_sig = hmac.new(settings.jwt_secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
         actual_sig = _b64url_decode(s_b64)

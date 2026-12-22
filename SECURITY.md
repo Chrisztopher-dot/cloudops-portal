@@ -10,11 +10,14 @@
 
 CloudOps Portal is designed with defense-in-depth across application, container, and AWS infrastructure layers:
 
-- **Production Auth Gate**: When `ENVIRONMENT=production`, all `/api/*` endpoints (except `/api/health` and `/api/auth/login`) require a valid JWT bearer token and demo role-switching (`/api/auth/demo-switch`) is disabled (`403 Forbidden`).
-- **Role-Based Access Control (RBAC)**: Strict separation between `admin`, `sre`, and `viewer` permissions.
+- **Production Auth Gate**: When `ENVIRONMENT=production`, all `/api/*` endpoints (except `/api/health` and `/api/auth/login`) require a valid JWT bearer token, OpenAPI/Swagger routes (`/docs`, `/redoc`, `/openapi.json`) are disabled, and demo role-switching (`/api/auth/demo-switch`) is disabled (`403 Forbidden`).
+- **Fail-Fast Secret Validation**: Production startup refuses to boot if `JWT_SECRET` (< 32 chars or dev/placeholder), `ADMIN_PASSWORD` (default/`cloudops` or < 12 chars), or wildcard `CORS_ORIGINS=*` are detected. `docker-compose.prod.yml` also uses fail-closed `${VAR:?...}` substitution so placeholder secrets can never silently run.
+- **No Default Demo Credentials in Production**: `seed.py` skips seeding the `sre` and `viewer` demo accounts when `ENVIRONMENT=production`, and JWT verification strictly pins `alg=HS256` and `typ=JWT`.
+- **SSRF Protection on Alert Webhooks**: Outbound webhook dispatch requires `https://`, disables redirects, and blocks loopback, RFC1918 private networks, and cloud metadata (`169.254.169.254`) endpoints.
+- **Role-Based Access Control (RBAC)**: Strict separation between `admin`, `sre`, and `viewer` permissions; inactive accounts are blocked on both login and protected routes.
 - **Keyless CI/CD Deployment**: GitHub Actions assumes an AWS IAM Role via short-lived OIDC tokens and deploys through AWS Systems Manager (SSM) — no static AWS access keys in GitHub Secrets.
-- **Automated DevSecOps Scanning**: Every commit is scanned with **Ruff**, **Checkov** (Terraform IaC policy checks), and **Trivy** (filesystem & Docker image CVE scanning).
-- **Network Hardening**: Nginx enforces `HSTS`, `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and rate limiting; PostgreSQL and Redis are isolated on internal Docker networks.
+- **Automated DevSecOps Scanning**: Every commit is scanned with **Ruff**, **Checkov** (Terraform IaC policy checks), **Helm / kubeconform** schema validation, and **Trivy** (filesystem & Docker image CVE scanning).
+- **Network & Container Hardening**: Nginx enforces `HSTS`, `CSP`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, and rate limiting; the API emits matching defense-in-depth headers directly; `docker-compose.prod.yml` sets `no-new-privileges:true`; PostgreSQL and Redis are isolated on internal Docker networks.
 
 ## Reporting a Vulnerability
 

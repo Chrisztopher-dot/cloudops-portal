@@ -12,33 +12,37 @@ from app.models import AlertWebhook, AuditLog, EndpointMetric, Incident, Monitor
 
 
 async def seed_database(db: AsyncSession) -> None:
-    # Ensure RBAC demo users always exist
+    # Ensure RBAC bootstrap users exist (never seed default demo passwords in production)
     existing_users = await db.execute(select(func.count(User.id)))
     if (existing_users.scalar_one() or 0) == 0:
         admin_pw = hash_password(settings.admin_password)
-        demo_pw = hash_password("cloudops")
-        db.add_all(
-            [
-                User(
-                    email="admin@cloudops.se",
-                    full_name="Chris Z (Platform Admin)",
-                    hashed_password=admin_pw,
-                    role="admin",
-                ),
-                User(
-                    email="sre@cloudops.se",
-                    full_name="Anna Lindqvist (SRE)",
-                    hashed_password=demo_pw,
-                    role="sre",
-                ),
-                User(
-                    email="viewer@cloudops.se",
-                    full_name="Erik Holm (Read-Only Viewer)",
-                    hashed_password=demo_pw,
-                    role="viewer",
-                ),
-            ]
-        )
+        users_to_add = [
+            User(
+                email="admin@cloudops.se",
+                full_name="Chris Z (Platform Admin)",
+                hashed_password=admin_pw,
+                role="admin",
+            )
+        ]
+        if settings.environment.lower() != "production":
+            demo_pw = hash_password("cloudops")
+            users_to_add.extend(
+                [
+                    User(
+                        email="sre@cloudops.se",
+                        full_name="Anna Lindqvist (SRE)",
+                        hashed_password=demo_pw,
+                        role="sre",
+                    ),
+                    User(
+                        email="viewer@cloudops.se",
+                        full_name="Erik Holm (Read-Only Viewer)",
+                        hashed_password=demo_pw,
+                        role="viewer",
+                    ),
+                ]
+            )
+        db.add_all(users_to_add)
         await db.flush()
 
     existing_webhooks = await db.execute(select(func.count(AlertWebhook.id)))

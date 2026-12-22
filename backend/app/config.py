@@ -24,5 +24,30 @@ class Settings(BaseSettings):
     allow_demo_switch: bool = True
     require_auth_for_reads: bool = False
 
+    def validate_production_secrets(self) -> None:
+        """Fail fast if production starts with default, placeholder, or weak secrets."""
+        if self.environment.lower() != "production":
+            return
+
+        weak_markers = ("change-in-production", "change_me", "replace-with", "cloudops-portal-dev")
+        errors: list[str] = []
+
+        if len(self.jwt_secret) < 32 or any(m in self.jwt_secret.lower() for m in weak_markers):
+            errors.append("JWT_SECRET must be a strong random value of at least 32 characters in production.")
+
+        if (
+            self.admin_password == "cloudops"
+            or len(self.admin_password) < 12
+            or any(m in self.admin_password.lower() for m in weak_markers)
+        ):
+            errors.append("ADMIN_PASSWORD must be overridden (min 12 chars, non-default) in production.")
+
+        origins = [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        if "*" in origins:
+            errors.append("CORS_ORIGINS must not contain wildcard '*' in production when credentials are enabled.")
+
+        if errors:
+            raise RuntimeError("Insecure production configuration detected:\n- " + "\n- ".join(errors))
+
 
 settings = Settings()

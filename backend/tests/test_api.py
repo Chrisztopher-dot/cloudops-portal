@@ -263,3 +263,61 @@ async def test_slo_burn_rate_and_runbook_execution(client):
     assert runbook.json()["execution"]["status"] == "SUCCESS"
     assert len(runbook.json()["execution"]["steps"]) >= 3
     assert runbook.json()["execution"]["trace_id"] != "-"
+
+
+def test_production_secret_validation_rejects_weak_defaults():
+    from app.config import Settings
+
+    weak = Settings(
+        environment="production",
+        jwt_secret="cloudops-portal-dev-jwt-secret-change-in-production",
+        admin_password="cloudops",
+        cors_origins="*",
+    )
+    with pytest.raises(RuntimeError, match="Insecure production configuration"):
+        weak.validate_production_secrets()
+
+    strong = Settings(
+        environment="production",
+        jwt_secret="a" * 48,
+        admin_password="StrongProdPassword!987",
+        cors_origins="https://cloudops.example.com",
+    )
+    strong.validate_production_secrets()
+
+
+def test_jwt_rejects_algorithm_confusion():
+    import base64
+    import hashlib
+    import hmac
+    import json
+    import time
+
+    from fastapi import HTTPException
+
+    from app.auth import decode_access_token
+    from app.config import settings
+
+    def _b64(obj: dict) -> str:
+        return base64.urlsafe_b64encode(json.dumps(obj).encode()).rstrip(b"=").decode()
+
+    header = _b64({"alg": "none", "typ": "JWT"})
+    payload = _b64({"sub": "1", "email": "admin@cloudops.se", "role": "admin", "exp": int(time.time()) + 300})
+    sig = base64.urlsafe_b64encode(
+        hmac.new(settings.jwt_secret.encode(), f"{header}.{payload}".encode(), hashlib.sha256).digest()
+    ).rstrip(b"=").decode()
+
+    with pytest.raises(HTTPException) as exc:
+        decode_access_token(f"{header}.{payload}.{sig}")
+    assert exc.value.status_code == 401
+
+
+def test_webhook_ssrf_guard_blocks_internal_targets():
+    from app.services.alerting_service import _is_safe_webhook_url
+
+    assert _is_safe_webhook_url("http://hooks.slack.com/services/T/B/X") is False
+    assert _is_safe_webhook_url("https://169.254.169.254/latest/meta-data/") is False
+    assert _is_safe_webhook_url("https://127.0.0.1/admin") is False
+    assert _is_safe_webhook_url("https://10.0.0.5/internal") is False
+    assert _is_safe_webhook_url("https://localhost:8000/api/health") is False
+    assert _is_safe_webhook_url("https://8.8.8.8/webhook") is True

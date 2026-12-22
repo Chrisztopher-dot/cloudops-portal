@@ -4,7 +4,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-cloudops}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_prod}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       POSTGRES_DB: ${POSTGRES_DB:-cloudops}
     volumes:
       - postgres_prod_data:/var/lib/postgresql/data
@@ -34,17 +34,20 @@ services:
     image: ghcr.io/chrisztopher-dot/cloudops-portal/cloudops-backend:latest
     pull_policy: always
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-cloudops}:${POSTGRES_PASSWORD:-change_me_in_prod}@postgres:5432/${POSTGRES_DB:-cloudops}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-cloudops}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}@postgres:5432/${POSTGRES_DB:-cloudops}
       REDIS_URL: redis://redis:6379/0
       MOCK_AWS: ${MOCK_AWS:-true}
       AWS_REGION: ${AWS_REGION:-eu-north-1}
       ENVIRONMENT: production
-      JWT_SECRET: ${JWT_SECRET:-change_me_jwt_secret}
-      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change_me_admin_password}
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env (min 32 random chars)}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?ADMIN_PASSWORD must be set in .env (min 12 chars)}
       ALLOW_DEMO_SWITCH: ${ALLOW_DEMO_SWITCH:-false}
       REQUIRE_AUTH_FOR_READS: ${REQUIRE_AUTH_FOR_READS:-true}
       RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-180}
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
       AUTO_SEED: "true"
     depends_on:
       postgres:
@@ -58,6 +61,8 @@ services:
     image: ghcr.io/chrisztopher-dot/cloudops-portal/cloudops-frontend:latest
     pull_policy: always
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     depends_on:
       - backend
     networks:
@@ -66,6 +71,8 @@ services:
   nginx:
     image: nginx:1.31-alpine
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
       - "80:80"
       - "443:443"
@@ -82,6 +89,8 @@ services:
   prometheus:
     image: prom/prometheus:v3.17.0
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./monitoring/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
@@ -96,9 +105,11 @@ services:
   grafana:
     image: grafana/grafana:11.6.0
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     environment:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-change_me_in_prod}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?GRAFANA_PASSWORD must be set in .env}
       GF_USERS_ALLOW_SIGN_UP: "false"
     ports:
       - "127.0.0.1:3001:3000"

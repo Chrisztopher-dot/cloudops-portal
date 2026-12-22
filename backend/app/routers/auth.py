@@ -16,7 +16,7 @@ router = APIRouter(prefix="/api/auth", tags=["Authentication & RBAC"])
 async def login(payload: LoginRequest, request: Request, db: AsyncSession = Depends(get_db)):
     res = await db.execute(select(User).where(User.email == payload.email.lower().strip()))
     user = res.scalar_one_or_none()
-    if not user or not verify_password(payload.password, user.hashed_password):
+    if not user or not user.is_active or not verify_password(payload.password, user.hashed_password):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Felaktig e-postadress eller lösenord",
@@ -45,7 +45,7 @@ async def demo_switch_role(payload: DemoSwitchRequest, request: Request, db: Asy
         )
     res = await db.execute(select(User).where(User.role == payload.role))
     user = res.scalar_one_or_none()
-    if not user:
+    if not user or not user.is_active:
         raise HTTPException(status_code=404, detail="Demo-roll hittades inte")
     token = create_access_token(user)
     client_ip = request.client.host if request.client else "127.0.0.1"
