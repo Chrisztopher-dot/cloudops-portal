@@ -5,7 +5,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "CloudOps Portal API"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     environment: str = "development"
 
     database_url: str = "postgresql+asyncpg://cloudops:cloudops_secret@postgres:5432/cloudops"
