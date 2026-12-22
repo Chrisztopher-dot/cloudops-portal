@@ -15,7 +15,9 @@ import type {
   PostMortem,
   RemediationResponse,
   RoleType,
+  RunbookExecutionResponse,
   SecurityAuditReport,
+  SloBudgetStatus,
   TerraformDriftData,
   TokenResponse,
 } from "../types";
@@ -82,6 +84,7 @@ export const api = {
 
   // Observability & AWS
   getHostMetrics: () => apiRequest<HostMetrics>("/api/observability/host-metrics"),
+  getSloBudget: () => apiRequest<SloBudgetStatus>("/api/observability/slo"),
   getEndpoints: () => apiRequest<MonitoredEndpoint[]>("/api/observability/endpoints"),
   createEndpoint: (payload: {
     name: string;
@@ -195,6 +198,14 @@ export const api = {
       body: JSON.stringify(payload),
     }),
   deleteIncident: (id: number) => apiRequest<void>(`/api/incidents/${id}`, { method: "DELETE" }),
+  executeRunbookAction: (
+    incidentId: number,
+    payload: { action: string; resolve_incident?: boolean }
+  ) =>
+    apiRequest<RunbookExecutionResponse>(`/api/incidents/${incidentId}/runbook-action`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   getPostMortems: () => apiRequest<PostMortem[]>("/api/postmortems"),
   createPostMortem: (payload: {

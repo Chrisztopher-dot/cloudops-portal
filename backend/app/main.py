@@ -9,7 +9,7 @@ from prometheus_fastapi_instrumentator import Instrumentator
 from app.auth import decode_access_token
 from app.config import settings
 from app.database import AsyncSessionLocal, init_db
-from app.logging_config import actor_ctx, logger, request_id_ctx
+from app.logging_config import actor_ctx, logger, request_id_ctx, trace_id_ctx
 from app.redis_client import cache_client
 from app.routers import alerts, audit, auth, finops, iac, incidents, observability, realtime, security, topology
 from app.seed import seed_database
@@ -47,7 +47,17 @@ app.add_middleware(
 @app.middleware("http")
 async def correlation_and_rate_limit_middleware(request: Request, call_next):
     req_id = request.headers.get("X-Request-ID") or f"req-{uuid.uuid4().hex[:12]}"
+    incoming_tp = request.headers.get("traceparent", "")
+    tp_parts = incoming_tp.split("-")
+    if len(tp_parts) == 4 and len(tp_parts[1]) == 32:
+        trace_id = tp_parts[1]
+    else:
+        trace_id = request.headers.get("X-Trace-ID") or uuid.uuid4().hex
+    span_id = uuid.uuid4().hex[:16]
+    traceparent = f"00-{trace_id}-{span_id}-01"
+
     req_token = request_id_ctx.set(req_id)
+    trace_token = trace_id_ctx.set(trace_id)
     actor_token = actor_ctx.set("platform-admin")
 
     try:
@@ -62,7 +72,7 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
                 return JSONResponse(
                     status_code=429,
                     content={"detail": "Rate limit överskriden. Försök igen om en stund."},
-                    headers={"X-Request-ID": req_id},
+                    headers={"X-Request-ID": req_id, "X-Trace-ID": trace_id, "traceparent": traceparent},
                 )
 
             # Enforce JWT authentication on all /api/* routes in production (except login/health)
@@ -74,7 +84,7 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
                     return JSONResponse(
                         status_code=401,
                         content={"detail": "Autentisering krävs. Logga in med JWT."},
-                        headers={"X-Request-ID": req_id},
+                        headers={"X-Request-ID": req_id, "X-Trace-ID": trace_id, "traceparent": traceparent},
                     )
                 try:
                     claims = decode_access_token(auth_header.split(" ", 1)[1].strip())
@@ -83,19 +93,24 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
                     return JSONResponse(
                         status_code=401,
                         content={"detail": "Ogiltig eller utgången JWT-token."},
-                        headers={"X-Request-ID": req_id},
+                        headers={"X-Request-ID": req_id, "X-Trace-ID": trace_id, "traceparent": traceparent},
                     )
 
             response = await call_next(request)
             response.headers["X-RateLimit-Remaining"] = str(remaining)
             response.headers["X-Request-ID"] = req_id
+            response.headers["X-Trace-ID"] = trace_id
+            response.headers["traceparent"] = traceparent
             return response
 
         response = await call_next(request)
         response.headers["X-Request-ID"] = req_id
+        response.headers["X-Trace-ID"] = trace_id
+        response.headers["traceparent"] = traceparent
         return response
     finally:
         request_id_ctx.reset(req_token)
+        trace_id_ctx.reset(trace_token)
         actor_ctx.reset(actor_token)
 
 
@@ -134,5 +149,8 @@ async def health_check():
             "topology_and_drift": True,
             "auto_remediation": True,
             "alert_webhooks": True,
+            "slo_error_budget": True,
+            "distributed_tracing": True,
+            "runbook_automation": True,
         },
     }

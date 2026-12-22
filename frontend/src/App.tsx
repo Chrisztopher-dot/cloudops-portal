@@ -4,6 +4,7 @@ import {
   AlertTriangle,
   ChevronDown,
   CloudCog,
+  Compass,
   DollarSign,
   ExternalLink,
   Flame,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { api, getAuthToken, setAuthToken } from "./api/client";
 import { CommandPalette, type PaletteAction } from "./components/CommandPalette";
+import { DemoTourModal } from "./components/DemoTourModal";
 import { ExecutiveSummaryBar } from "./components/ExecutiveSummaryBar";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
 import { ModuleSkeleton } from "./components/Skeletons";
@@ -142,6 +144,7 @@ export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [showLogin, setShowLogin] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [tourOpen, setTourOpen] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [awsRegion, setAwsRegion] = useState("eu-north-1");
@@ -520,6 +523,14 @@ export default function App() {
 
           <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] sm:gap-2.5">
             <button
+              onClick={() => setTourOpen(true)}
+              className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 text-sky-200 transition hover:bg-sky-500/20 hover:text-white"
+              title="30-Second Guided Demo Tour"
+            >
+              <Compass className="h-3.5 w-3.5 text-sky-400" />
+              <span className="hidden xl:inline">Tour</span>
+            </button>
+            <button
               onClick={() => setPaletteOpen(true)}
               className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-slate-300 transition hover:border-sky-500/50 hover:text-white"
               title={`Command Palette (${isMac ? "⌘K" : "Ctrl+K"})`}
@@ -796,6 +807,7 @@ export default function App() {
           </form>
         </div>
       )}
+      <DemoTourModal open={tourOpen} onClose={() => setTourOpen(false)} onNavigate={setActiveModule} />
     </div>
   );
 }

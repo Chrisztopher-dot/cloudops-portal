@@ -28,7 +28,7 @@ import {
 } from "recharts";
 import { api } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
-import type { AlertWebhook, AwsOverview, ChaosState, HostMetrics, MonitoredEndpoint } from "../types";
+import type { AlertWebhook, AwsOverview, ChaosState, HostMetrics, MonitoredEndpoint, SloBudgetStatus } from "../types";
 import { ConfirmModal } from "./ConfirmModal";
 import { ModuleSkeleton } from "./Skeletons";
 import { Sparkline } from "./Sparkline";
@@ -63,6 +63,7 @@ export const ObservabilityView: React.FC<Props> = ({
   const [aws, setAws] = useState<AwsOverview | null>(null);
   const [servicesHealth, setServicesHealth] = useState<{ name: string; status: string; detail: string }[]>([]);
   const [chaos, setChaos] = useState<ChaosState | null>(null);
+  const [slo, setSlo] = useState<SloBudgetStatus | null>(null);
   const [webhooks, setWebhooks] = useState<AlertWebhook[]>([]);
   const [wsConnected, setWsConnected] = useState(false);
   const [cpuHistory, setCpuHistory] = useState<number[]>([22, 26, 24, 31, 28, 35]);
@@ -91,7 +92,7 @@ export const ObservabilityView: React.FC<Props> = ({
   const loadAll = useCallback(async () => {
     try {
       setError(null);
-      const [h, eps, ts, awsData, ch, whs, svcHealth] = await Promise.all([
+      const [h, eps, ts, awsData, ch, whs, svcHealth, sloData] = await Promise.all([
         api.getHostMetrics(),
         api.getEndpoints(),
         api.getTimeseries(),
@@ -99,6 +100,7 @@ export const ObservabilityView: React.FC<Props> = ({
         api.getChaos(),
         api.getWebhooks(),
         api.getServicesHealth(),
+        api.getSloBudget(),
       ]);
       setHost(h);
       setCpuHistory((prev) => [...prev.slice(-15), h.cpu_percent]);
@@ -108,6 +110,7 @@ export const ObservabilityView: React.FC<Props> = ({
       setSeriesKeys(ts.endpoints);
       setAws(awsData);
       setChaos(ch);
+      setSlo(sloData);
       setWebhooks(whs);
       setServicesHealth(svcHealth.services);
       onChaosChange?.(ch);
@@ -243,6 +246,75 @@ export const ObservabilityView: React.FC<Props> = ({
           <button onClick={() => setError(null)} className="shrink-0 text-xs text-rose-200 hover:text-white">
             ✕
           </button>
+        </div>
+      )}
+
+      {/* SLO & Error Budget Strip (reacts live to Chaos Engineering) */}
+      {slo && (
+        <div
+          className={`panel-card flex flex-col justify-between gap-4 p-4 sm:flex-row sm:items-center sm:px-5 ${
+            slo.status === "BURNING"
+              ? "border-rose-500/45 bg-rose-950/20"
+              : slo.status === "WARNING"
+              ? "border-amber-500/35 bg-amber-950/15"
+              : "border-emerald-500/25"
+          }`}
+        >
+          <div className="flex items-center gap-3">
+            <div
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-1 ${
+                slo.status === "BURNING"
+                  ? "bg-rose-500/15 text-rose-400 ring-rose-500/30"
+                  : slo.status === "WARNING"
+                  ? "bg-amber-500/15 text-amber-400 ring-amber-500/30"
+                  : "bg-emerald-500/15 text-emerald-400 ring-emerald-500/30"
+              }`}
+            >
+              <Activity className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
+                  SLO Availability ({slo.window_days}d · {slo.target_pct}% Target)
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                    slo.status === "BURNING"
+                      ? "bg-rose-500/20 text-rose-300"
+                      : slo.status === "WARNING"
+                      ? "bg-amber-500/20 text-amber-300"
+                      : "bg-emerald-500/15 text-emerald-300"
+                  }`}
+                >
+                  {slo.status} · {slo.burn_rate}x burn
+                </span>
+              </div>
+              <div className="mt-0.5 font-mono text-xs text-slate-400">
+                Current: <span className="font-semibold text-white">{slo.current_availability_pct}%</span> · Error Budget Left:{" "}
+                <span className="font-semibold text-sky-300">
+                  {slo.budget_remaining_minutes}m / {slo.budget_total_minutes}m ({slo.budget_remaining_pct}%)
+                </span>
+              </div>
+            </div>
+          </div>
+          <div className="w-full sm:w-52">
+            <div className="mb-1 flex justify-between font-mono text-[10px] text-slate-400">
+              <span>Error Budget Remaining</span>
+              <span className="text-slate-200">{slo.budget_remaining_pct}%</span>
+            </div>
+            <div className="h-2 w-full overflow-hidden rounded-full bg-slate-800/90">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${
+                  slo.status === "BURNING"
+                    ? "bg-gradient-to-r from-rose-600 to-rose-400"
+                    : slo.status === "WARNING"
+                    ? "bg-gradient-to-r from-amber-500 to-yellow-400"
+                    : "bg-gradient-to-r from-emerald-500 to-teal-300"
+                }`}
+                style={{ width: `${Math.min(100, Math.max(4, slo.budget_remaining_pct))}%` }}
+              />
+            </div>
+          </div>
         </div>
       )}
 

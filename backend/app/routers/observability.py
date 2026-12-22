@@ -53,6 +53,68 @@ async def get_host_metrics():
     }
 
 
+@router.get("/observability/slo")
+async def get_slo_error_budget(db: AsyncSession = Depends(get_db)):
+    """Compute live 30-day SLO availability and remaining Error Budget (reacts to Chaos)."""
+    result = await db.execute(select(MonitoredEndpoint).order_by(MonitoredEndpoint.id))
+    endpoints = list(result.scalars().all())
+    chaos = chaos_service.get_state()
+
+    target_pct = 99.9
+    window_days = 30
+    total_budget_min = round(window_days * 24 * 60 * (100.0 - target_pct) / 100.0, 1)  # 43.2m
+
+    if endpoints:
+        avg_uptime = sum(float(ep.uptime_pct or 100.0) for ep in endpoints) / len(endpoints)
+        down_count = sum(1 for ep in endpoints if not ep.is_up)
+    else:
+        avg_uptime = 100.0
+        down_count = 0
+
+    # Baseline realistic small consumption (e.g. 4.8m over 30d = 99.989%)
+    consumed_min = round(max(1.2, (100.0 - avg_uptime) * 432.0 + down_count * 6.5), 1)
+    burn_rate = 1.0
+
+    if chaos["active"]:
+        if chaos["mode"] == "service_outage":
+            consumed_min = min(total_budget_min, round(consumed_min + 18.4, 1))
+            burn_rate = 14.4
+        elif chaos["mode"] == "latency_spike":
+            consumed_min = min(total_budget_min, round(consumed_min + 8.6, 1))
+            burn_rate = 6.0
+        else:
+            consumed_min = min(total_budget_min, round(consumed_min + 5.2, 1))
+            burn_rate = 3.2
+    elif down_count > 0:
+        burn_rate = round(2.5 * down_count, 1)
+
+    remaining_min = round(max(0.0, total_budget_min - consumed_min), 1)
+    remaining_pct = round((remaining_min / total_budget_min) * 100.0, 1) if total_budget_min > 0 else 0.0
+    current_avail = round(max(95.0, 100.0 - (consumed_min / (window_days * 24 * 60)) * 100.0), 3)
+
+    if burn_rate >= 6.0 or remaining_pct < 25.0:
+        status = "BURNING"
+    elif burn_rate > 1.5 or remaining_pct < 60.0:
+        status = "WARNING"
+    else:
+        status = "HEALTHY"
+
+    return {
+        "target_pct": target_pct,
+        "window_days": window_days,
+        "current_availability_pct": current_avail,
+        "budget_total_minutes": total_budget_min,
+        "budget_consumed_minutes": consumed_min,
+        "budget_remaining_minutes": remaining_min,
+        "budget_remaining_pct": remaining_pct,
+        "burn_rate": burn_rate,
+        "status": status,
+        "chaos_active": bool(chaos["active"]),
+        "endpoints_up": len(endpoints) - down_count,
+        "endpoints_total": len(endpoints),
+    }
+
+
 @router.get("/observability/endpoints", response_model=list[EndpointOut])
 async def list_endpoints(db: AsyncSession = Depends(get_db)):
     result = await db.execute(select(MonitoredEndpoint).order_by(MonitoredEndpoint.id))

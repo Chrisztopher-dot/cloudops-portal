@@ -16,7 +16,7 @@ import {
 import { api } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import type { SecurityAuditReport } from "../types";
-import { exportComplianceReportMarkdown } from "../utils/export";
+import { exportComplianceReportJson, exportComplianceReportMarkdown, exportComplianceReportPdf } from "../utils/export";
 import { ConfirmModal } from "./ConfirmModal";
 import { useToast } from "./ToastContext";
 
@@ -186,16 +186,38 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
 
         <div className="flex flex-wrap items-center gap-2">
           {report && (
-            <button
-              onClick={() => {
-                exportComplianceReportMarkdown(report);
-                addToast("success", "Compliance report exported", "Saved as Markdown (.md)");
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {t("sec.exportMd")}
-            </button>
+            <>
+              <button
+                onClick={() => {
+                  exportComplianceReportMarkdown(report);
+                  addToast("success", "Compliance report exported", "Saved as Markdown (.md)");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+              >
+                <Download className="h-3.5 w-3.5" />
+                {t("sec.exportMd")}
+              </button>
+              <button
+                onClick={() => {
+                  exportComplianceReportJson(report);
+                  addToast("success", "Compliance report exported", "Saved as JSON (.json)");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2.5 text-xs font-medium text-slate-200 hover:bg-slate-800"
+              >
+                <Download className="h-3.5 w-3.5" />
+                JSON
+              </button>
+              <button
+                onClick={() => {
+                  exportComplianceReportPdf(report);
+                  addToast("info", "Printable PDF opened", "Save as PDF in your browser dialog");
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-2.5 text-xs font-medium text-sky-200 hover:bg-sky-500/20"
+              >
+                <Download className="h-3.5 w-3.5" />
+                PDF
+              </button>
+            </>
           )}
           <button
             onClick={() => runScan(true)}

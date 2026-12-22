@@ -4,13 +4,14 @@ import {
   BookOpen,
   Clock,
   FileText,
+  Play,
   Plus,
   Search,
   Trash2,
 } from "lucide-react";
 import { api } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
-import type { Incident, IncidentPriority, IncidentStatus, PostMortem } from "../types";
+import type { Incident, IncidentPriority, IncidentStatus, PostMortem, RunbookExecutionResponse } from "../types";
 
 const PRIORITY_STYLES: Record<IncidentPriority, string> = {
   P1: "bg-rose-500/20 text-rose-300 border-rose-500/40",
@@ -133,6 +134,8 @@ export const IncidentsView: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
 
   const [showNewInc, setShowNewInc] = useState(false);
+  const [runningAction, setRunningAction] = useState<string | null>(null);
+  const [lastExecution, setLastExecution] = useState<RunbookExecutionResponse["execution"] | null>(null);
   const [newInc, setNewInc] = useState({
     title: "",
     description: "",
@@ -225,6 +228,23 @@ export const IncidentsView: React.FC = () => {
     }
   };
 
+  const handleRunbook = async (incidentId: number, action: string, resolveIncident = false) => {
+    setRunningAction(`${incidentId}:${action}`);
+    setError(null);
+    try {
+      const res = await api.executeRunbookAction(incidentId, {
+        action,
+        resolve_incident: resolveIncident,
+      });
+      setLastExecution(res.execution);
+      await loadData();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Runbook execution failed (requires SRE/Admin role)");
+    } finally {
+      setRunningAction(null);
+    }
+  };
+
   const handleDeletePm = async (id: number) => {
     try {
       await api.deletePostMortem(id);
@@ -281,6 +301,27 @@ export const IncidentsView: React.FC = () => {
       {error && (
         <div className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-4 py-3 text-xs text-rose-300">
           {error}
+        </div>
+      )}
+
+      {lastExecution && (
+        <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/25 p-4 text-xs">
+          <div className="flex items-center justify-between gap-2">
+            <div className="font-semibold text-emerald-300">
+              Runbook Executed: {lastExecution.label} ({lastExecution.duration_ms}ms)
+            </div>
+            <button onClick={() => setLastExecution(null)} className="text-slate-400 hover:text-white">
+              ✕
+            </button>
+          </div>
+          <div className="mt-1 font-mono text-[10px] text-slate-400">
+            Actor: {lastExecution.executed_by} · Trace ID: {lastExecution.trace_id}
+          </div>
+          <ul className="mt-2 list-disc space-y-0.5 pl-4 font-mono text-[11px] text-emerald-100/90">
+            {lastExecution.steps.map((s) => (
+              <li key={s}>{s}</li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -553,12 +594,35 @@ export const IncidentsView: React.FC = () => {
                       </div>
                     </td>
                     <td className="py-3 text-right">
-                      <button
-                        onClick={() => handleDeleteIncident(inc.id)}
-                        className="rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
-                      >
-                        <Trash2 className="h-3.5 w-3.5" />
-                      </button>
+                      <div className="inline-flex items-center gap-1">
+                        {inc.status !== "Löst" && (
+                          <>
+                            <button
+                              onClick={() => handleRunbook(inc.id, "restart_service", false)}
+                              disabled={runningAction !== null}
+                              title="Runbook: Rolling Restart Service"
+                              className="inline-flex items-center gap-1 rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-1 font-mono text-[10px] text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
+                            >
+                              <Play className="h-2.5 w-2.5" />
+                              Restart
+                            </button>
+                            <button
+                              onClick={() => handleRunbook(inc.id, "scale_replicas", true)}
+                              disabled={runningAction !== null}
+                              title="Runbook: Scale Replicas (+2 Pods) & Resolve"
+                              className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 font-mono text-[10px] text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+                            >
+                              Scale & Fix
+                            </button>
+                          </>
+                        )}
+                        <button
+                          onClick={() => handleDeleteIncident(inc.id)}
+                          className="rounded p-1 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                   ))

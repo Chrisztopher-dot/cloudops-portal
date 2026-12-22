@@ -4,6 +4,7 @@ import logging
 from datetime import UTC, datetime
 
 request_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar("request_id", default="-")
+trace_id_ctx: contextvars.ContextVar[str] = contextvars.ContextVar("trace_id", default="-")
 actor_ctx: contextvars.ContextVar[str] = contextvars.ContextVar("actor", default="anonymous")
 
 
@@ -14,6 +15,7 @@ class JsonLogFormatter(logging.Formatter):
             "level": record.levelname,
             "logger": record.name,
             "request_id": request_id_ctx.get(),
+            "trace_id": trace_id_ctx.get(),
             "actor": actor_ctx.get(),
             "message": record.getMessage(),
         }

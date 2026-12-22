@@ -13,7 +13,7 @@ import {
 import { api } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import type { FinOpsOverview } from "../types";
-import { exportFinOpsCsv } from "../utils/export";
+import { exportFinOpsCsv, exportFinOpsJson, exportFinOpsPdf } from "../utils/export";
 import { ModuleSkeleton } from "./Skeletons";
 import { Sparkline } from "./Sparkline";
 import { useToast } from "./ToastContext";
@@ -191,12 +191,32 @@ export const FinOpsView: React.FC = () => {
             <button
               onClick={() => {
                 exportFinOpsCsv(data);
-                addToast("success", "FinOps-underlag exporterat", "Nedladdat som CSV");
+                addToast("success", "FinOps report exported", "Downloaded as CSV");
               }}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
             >
               <Download className="h-3.5 w-3.5" />
               CSV
+            </button>
+            <button
+              onClick={() => {
+                exportFinOpsJson(data);
+                addToast("success", "FinOps report exported", "Downloaded as JSON");
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs text-slate-200 hover:bg-slate-800"
+            >
+              <Download className="h-3.5 w-3.5" />
+              JSON
+            </button>
+            <button
+              onClick={() => {
+                exportFinOpsPdf(data);
+                addToast("info", "Printable PDF opened", "Save as PDF in your browser dialog");
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs text-sky-200 hover:bg-sky-500/20"
+            >
+              <Download className="h-3.5 w-3.5" />
+              PDF
             </button>
           </div>
         </div>

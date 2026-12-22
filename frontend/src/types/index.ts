@@ -68,6 +68,35 @@ export interface CloudWatchAlarm {
   updated_at: string;
 }
 
+export interface SloBudgetStatus {
+  target_pct: number;
+  window_days: number;
+  current_availability_pct: number;
+  budget_total_minutes: number;
+  budget_consumed_minutes: number;
+  budget_remaining_minutes: number;
+  budget_remaining_pct: number;
+  burn_rate: number;
+  status: "HEALTHY" | "WARNING" | "BURNING";
+  chaos_active: boolean;
+  endpoints_up: number;
+  endpoints_total: number;
+}
+
+export interface RunbookExecutionResponse {
+  incident: Incident;
+  execution: {
+    action: string;
+    label: string;
+    status: string;
+    duration_ms: number;
+    steps: string[];
+    executed_by: string;
+    trace_id: string;
+    executed_at: string;
+  };
+}
+
 export interface AwsOverview {
   source: string;
   region: string;

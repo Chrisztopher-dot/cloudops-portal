@@ -17,10 +17,20 @@ async def test_health_correlation_id_and_prometheus_metrics(client):
     health = await client.get("/api/health")
     assert health.status_code == 200
     assert "x-request-id" in health.headers
+    assert "x-trace-id" in health.headers
+    assert "traceparent" in health.headers
     body = health.json()
     assert body["status"] == "healthy"
     assert body["mock_aws"] is True
     assert body["features"]["rbac_jwt"] is True
+    assert body["features"]["slo_error_budget"] is True
+    assert body["features"]["distributed_tracing"] is True
+    assert body["features"]["runbook_automation"] is True
+
+    slo = await client.get("/api/observability/slo")
+    assert slo.status_code == 200
+    assert slo.json()["target_pct"] == 99.9
+    assert slo.json()["budget_total_minutes"] == 43.2
 
     metrics = await client.get("/metrics")
     assert metrics.status_code == 200
@@ -214,3 +224,42 @@ async def test_production_mode_blocks_demo_switch_and_unauthenticated_reads(clie
     # Authenticated read succeeds
     authed = await client.get("/api/aws/instances", headers={"Authorization": f"Bearer {token}"})
     assert authed.status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_slo_burn_rate_and_runbook_execution(client):
+    sre_token = await _get_token(client, "sre")
+    headers = {"Authorization": f"Bearer {sre_token}"}
+
+    # Trigger chaos and verify SLO burn rate jumps
+    await client.post(
+        "/api/observability/chaos",
+        headers=headers,
+        json={"active": True, "mode": "service_outage", "latency_ms": 0},
+    )
+    slo_chaos = await client.get("/api/observability/slo")
+    assert slo_chaos.status_code == 200
+    assert slo_chaos.json()["status"] == "BURNING"
+    assert slo_chaos.json()["burn_rate"] >= 6.0
+
+    # Restore normal ops
+    await client.post(
+        "/api/observability/chaos",
+        headers=headers,
+        json={"active": False, "mode": "none", "latency_ms": 0},
+    )
+
+    # Execute a self-service runbook action on an existing incident
+    incidents = (await client.get("/api/incidents")).json()
+    assert len(incidents) >= 1
+    inc_id = incidents[0]["id"]
+
+    runbook = await client.post(
+        f"/api/incidents/{inc_id}/runbook-action",
+        headers=headers,
+        json={"action": "restart_service", "resolve_incident": False},
+    )
+    assert runbook.status_code == 200
+    assert runbook.json()["execution"]["status"] == "SUCCESS"
+    assert len(runbook.json()["execution"]["steps"]) >= 3
+    assert runbook.json()["execution"]["trace_id"] != "-"
