@@ -67,6 +67,8 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "exec.noCritical": "No critical",
     "exec.eomForecast": "EOM Forecast",
     "exec.ofBudget": "of budget",
+    "exec.cloudFleet": "Cloud Fleet",
+    "exec.ec2Running": "EC2 running",
 
     "obs.hostCpu": "Host CPU",
     "obs.ramUsage": "Memory Usage",
@@ -275,6 +277,8 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "exec.noCritical": "Inga kritiska",
     "exec.eomForecast": "EOM-prognos",
     "exec.ofBudget": "av budget",
+    "exec.cloudFleet": "Molnflotta",
+    "exec.ec2Running": "EC2 aktiva",
 
     "obs.hostCpu": "Host CPU",
     "obs.ramUsage": "RAM-användning",
@@ -483,6 +487,8 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "exec.noCritical": "Keine kritischen",
     "exec.eomForecast": "Monatsprognose",
     "exec.ofBudget": "vom Budget",
+    "exec.cloudFleet": "Cloud-Flotte",
+    "exec.ec2Running": "EC2 aktiv",
 
     "obs.hostCpu": "Host CPU",
     "obs.ramUsage": "RAM-Auslastung",
@@ -615,6 +621,8 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "exec.noCritical": "Sin críticos",
     "exec.eomForecast": "Pronóstico EOM",
     "exec.ofBudget": "del presupuesto",
+    "exec.cloudFleet": "Flota Cloud",
+    "exec.ec2Running": "EC2 activas",
 
     "obs.hostCpu": "CPU del Host",
     "obs.ramUsage": "Uso de RAM",
@@ -747,6 +755,8 @@ export const TRANSLATIONS: Record<LanguageCode, Record<string, string>> = {
     "exec.noCritical": "Aucun critique",
     "exec.eomForecast": "Prévision Fin Mois",
     "exec.ofBudget": "du budget",
+    "exec.cloudFleet": "Flotte Cloud",
+    "exec.ec2Running": "EC2 actives",
 
     "obs.hostCpu": "CPU Hôte",
     "obs.ramUsage": "Mémoire RAM",

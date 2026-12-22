@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { Activity, ArrowUpRight, DollarSign, GitCompare, ShieldCheck, Siren } from "lucide-react";
+import { Activity, ArrowUpRight, DollarSign, GitCompare, Server, ShieldCheck, Siren } from "lucide-react";
 import { api } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 
@@ -8,6 +8,9 @@ type ModuleKey = "observability" | "topology" | "finops" | "iac" | "incidents" |
 interface SummaryData {
   endpointsUp: number;
   endpointsTotal: number;
+  ec2Running: number;
+  ec2Total: number;
+  awsRegion: string;
   securityScore: number;
   drifts: number;
   activeP1P2: number;
@@ -28,16 +31,21 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
     let mounted = true;
     Promise.all([
       api.getEndpoints(),
+      api.getAwsInstances(),
       api.getSecurityAudit(false),
       api.getDrift(),
       api.getIncidents(),
       api.getFinOps(),
     ])
-      .then(([eps, sec, drift, incs, fin]) => {
+      .then(([eps, aws, sec, drift, incs, fin]) => {
         if (!mounted) return;
+        const ec2List = aws.instances || [];
         setSummary({
           endpointsUp: eps.filter((e) => e.is_up).length,
           endpointsTotal: eps.length,
+          ec2Running: ec2List.filter((i) => i.state === "running").length,
+          ec2Total: ec2List.length,
+          awsRegion: aws.region || "eu-north-1",
           securityScore: sec.score,
           drifts: drift.total_drifts,
           activeP1P2: incs.filter((i) => i.status !== "Löst" && (i.priority === "P1" || i.priority === "P2")).length,
@@ -54,9 +62,11 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
   if (!summary) return null;
 
   const allUp = summary.endpointsUp === summary.endpointsTotal;
+  const allEc2Running = summary.ec2Total > 0 && summary.ec2Running === summary.ec2Total;
 
   const pills = [
     {
+      id: "endpoints",
       key: "observability" as ModuleKey,
       label: t("exec.endpoints"),
       value: `${summary.endpointsUp}/${summary.endpointsTotal}`,
@@ -68,6 +78,19 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
       icon: Activity,
     },
     {
+      id: "fleet",
+      key: "observability" as ModuleKey,
+      label: t("exec.cloudFleet"),
+      value: `${summary.ec2Running}/${summary.ec2Total} EC2`,
+      meta: `${summary.awsRegion} · ${t("exec.ec2Running")}`,
+      accent: allEc2Running ? "text-cyan-300" : "text-amber-300",
+      iconBg: allEc2Running
+        ? "bg-cyan-500/12 text-cyan-400 ring-cyan-500/25"
+        : "bg-amber-500/15 text-amber-400 ring-amber-500/30",
+      icon: Server,
+    },
+    {
+      id: "security",
       key: "security" as ModuleKey,
       label: t("exec.securityScore"),
       value: `${summary.securityScore}%`,
@@ -85,6 +108,7 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
       icon: ShieldCheck,
     },
     {
+      id: "drift",
       key: "topology" as ModuleKey,
       label: t("exec.iacDrift"),
       value: summary.drifts === 0 ? t("exec.inSync") : `${summary.drifts} drifts`,
@@ -97,6 +121,7 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
       icon: GitCompare,
     },
     {
+      id: "incidents",
       key: "incidents" as ModuleKey,
       label: t("exec.activeP1P2"),
       value: String(summary.activeP1P2),
@@ -109,6 +134,7 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
       icon: Siren,
     },
     {
+      id: "finops",
       key: "finops" as ModuleKey,
       label: t("exec.eomForecast"),
       value: `$${Math.round(summary.forecastUsd).toLocaleString()}`,
@@ -120,14 +146,14 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
   ];
 
   return (
-    <div className="mb-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-5">
+    <div className="mb-7 grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3.5 xl:grid-cols-6">
       {pills.map((p) => {
         const Icon = p.icon;
         return (
           <button
-            key={p.key}
+            key={p.id}
             onClick={() => onNavigate(p.key)}
-            className="group relative flex items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-3 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/30 hover:bg-white/[0.045] sm:gap-3 sm:px-4 sm:py-3.5"
+            className="group relative flex h-full items-center gap-2.5 rounded-2xl border border-white/[0.07] bg-white/[0.025] px-3 py-3 text-left shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-sky-400/30 hover:bg-white/[0.045] sm:gap-3 sm:px-4 sm:py-3.5"
           >
             <div className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-xl ring-1 sm:h-9 sm:w-9 ${p.iconBg}`}>
               <Icon className="h-4 w-4" />

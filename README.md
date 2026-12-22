@@ -16,6 +16,15 @@ A production-oriented, containerized **Internal Developer Platform (IDP) & Cloud
 
 Built with an **Obsidian Aurora Glass** dark-mode UI (responsive across desktop, tablet, and mobile PWA), real-time WebSocket telemetry, RBAC/JWT security, a companion Python CLI (`cloudops`), and a fully automated DevSecOps CI/CD pipeline with keyless AWS OIDC + SSM deployment.
 
+> **Quick Review for Hiring Managers**
+> - **Visual Walkthrough**: Watch the interactive demo below ([`docs/demo.gif`](./docs/demo.gif)) or browse the [Screenshots](#screenshots).
+> - **Zero-Credential Local Run**: Runs out-of-the-box with `docker compose up --build` — **no AWS keys required** (`MOCK_AWS=true` and `AUTO_SEED=true` enabled by default).
+> - **Key Engineering Highlights to Inspect**:
+>   - [`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml) — End-to-end DevSecOps pipeline (Ruff, Pytest, Vitest, Terraform validate, Checkov, Trivy, GHCR builds, keyless AWS OIDC + SSM deploy).
+>   - [`terraform/`](./terraform/) — Modular AWS IaC (VPC, Security Groups, Least-Privilege IAM, EC2 + Elastic IP, CloudWatch, GitHub OIDC).
+>   - [`helm/cloudops-portal/`](./helm/cloudops-portal/) — Production-hardened Kubernetes Helm chart (non-root `securityContext`, HPA, TLS Ingress, `NetworkPolicy`).
+>   - [`docs/adr/`](./docs/adr/) — 4 Architecture Decision Records documenting key security, cost, and reliability trade-offs.
+
 ![CloudOps Portal Interactive Walkthrough](./docs/demo.gif)
 
 ---
@@ -73,6 +82,8 @@ Built with an **Obsidian Aurora Glass** dark-mode UI (responsive across desktop,
 
 ## Architecture
 
+### Runtime Architecture
+
 ```mermaid
 flowchart LR
     User["User / Browser / CLI"] -->|HTTPS 443 / HTTP 80| Nginx["Nginx Reverse Proxy\n(HSTS, CSP, Rate Limit, Gzip)"]
@@ -84,6 +95,18 @@ flowchart LR
     Prometheus["Prometheus"] -->|Scrape /metrics| Backend
     Grafana["Grafana"] -->|PromQL| Prometheus
     Backend -.->|Alert Webhooks| Hooks["Slack / Discord / Teams"]
+```
+
+### DevSecOps CI/CD & Keyless Deployment Flow
+
+```mermaid
+flowchart LR
+    Dev["Git Push / PR"] --> GHA["GitHub Actions\n(Ruff, Pytest, Vitest,\nTerraform, Checkov, Trivy)"]
+    GHA -->|Build & CVE Scan| GHCR["GitHub Container Registry\n(ghcr.io)"]
+    GHA -->|Assume Role via JWT| OIDC["AWS IAM OIDC\n(Zero Static Keys)"]
+    OIDC -->|SendCommand| SSM["AWS Systems Manager\n(SSM)"]
+    SSM -->|docker compose pull & up| EC2["AWS EC2 Production Host\n(docker-compose.prod.yml)"]
+    GHCR -->|Pull Prebuilt Images| EC2
 ```
 
 ---
@@ -120,6 +143,7 @@ flowchart LR
 ├── docker-compose.prod.yml       # Production stack pulling prebuilt GHCR images
 ├── .pre-commit-config.yaml       # Local Ruff, Gitleaks & Terraform fmt/validate hooks
 ├── SECURITY.md                   # Security architecture & vulnerability disclosure policy
+├── README.md                     # Project overview, architecture diagrams & setup guide
 ├── Makefile                      # Developer shortcuts (make up, make test, make logs, etc.)
 └── LICENSE                       # MIT License
 ```
@@ -145,7 +169,7 @@ docker compose up --build
 | **FastAPI Swagger / OpenAPI** | `http://localhost:8000/docs` |
 | **Prometheus Metrics** | `http://localhost:8000/metrics` |
 | **Prometheus UI** | `http://localhost:9090` |
-| **Grafana Dashboard** | `http://localhost:3000` |
+| **Grafana Dashboard** | `http://localhost:3001` |
 
 > **Zero-Credential Local Mode**: By default `.env.example` sets `MOCK_AWS=true` and `AUTO_SEED=true`, so the portal starts immediately with realistic EC2, CloudWatch, FinOps, Incident, and Security Audit data without requiring AWS credentials.
 
