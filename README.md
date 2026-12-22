@@ -31,35 +31,37 @@ Built with an **Obsidian Aurora Glass** dark-mode UI (responsive across desktop,
 
 ## Core Modules & Capabilities
 
-1. **Live Observability & Chaos Engineering**
+1. **Live Observability, SLO & Chaos Engineering**
    - Real-time endpoint health, HTTP status codes, and latency time-series via **Recharts** + live **WebSocket (`/ws/telemetry`)** streaming.
+   - **Live SLO & Error Budget (`GET /api/observability/slo`)**: tracks 30-day `99.9%` availability (`43.2m` budget) and burn rate reacting in real time to Chaos Engineering.
    - Real host telemetry (CPU, RAM, disk) via `psutil`, plus live **AWS EC2 / CloudWatch** inventory via `boto3` (with automatic `MOCK_AWS=true` fallback for zero-credential local demos).
-   - **Chaos Engineering simulator**: inject latency spikes or downtime, observe Prometheus metrics & event logs react, and trigger outbound **Alerting Webhooks** (Slack / Discord / Microsoft Teams).
+   - **Chaos Engineering simulator**: inject latency spikes or downtime, observe Prometheus metrics, SLO burn rate & event logs react, and trigger outbound **Alerting Webhooks** (Slack / Discord / Microsoft Teams).
 
 2. **VPC Topology & Terraform Drift Detection**
    - Interactive animated SVG network topology diagram (Internet Gateway → Public/Private Subnets → EC2 instances) with live health pulses.
    - **Terraform Drift Detection** comparing live AWS state against expected IaC state, highlighting out-of-band console changes with remediation hints.
 
 3. **FinOps & Cloud Cost Explorer**
-   - Monthly AWS spend breakdown by service and environment (`Prod`, `Staging`, `Dev`), idle resource detection, and right-sizing savings recommendations.
+   - Monthly AWS spend breakdown by service and environment (`Prod`, `Staging`, `Dev`), idle resource detection, right-sizing savings recommendations, and **CSV / JSON / Printable PDF** export.
 
 4. **Self-Service IaC & Blueprint Generator**
    - Interactive infrastructure builder for environment, instance type, VPC layout (`Single-AZ` / `Multi-AZ`), snapshot backup policy, and network hardening.
    - Real-time syntax-highlighted **Terraform (HCL)** generation split across `main.tf`, `security.tf`, and `variables.tf` with one-click copy or `.zip` bundle download.
 
-5. **Incident & Change Management (ITSM + SLA)**
+5. **Incident & Change Management (ITSM + SLA + Runbook Automation)**
    - Full CRUD incident workflow backed by **PostgreSQL** (`P1–P4` priority, status transitions, automatic SLA deadline countdowns) plus **Markdown Post-Mortems & Runbooks**.
+   - **One-Click Self-Service Runbook Actions**: execute automated SRE actions (`Rolling Restart`, `Scale Replicas (+2 Pods) & Fix`, `Flush Cache`, `Rotate Credentials`) directly from open incidents with live step output and Audit Trail correlation.
 
 6. **Cloud Security & Compliance Auditor**
    - Automated AWS security posture checks (e.g., open SSH `0.0.0.0/0`, unencrypted EBS volumes, missing backup tags, IMDSv2 enforcement, HTTPS).
-   - Animated radial **Security Readiness Score (0–100%)**, exportable Markdown compliance report, **Dry-Run / One-Click Auto-Remediation**, and ready-to-use AWS CLI + Terraform (HCL) remediation snippets.
+   - Animated radial **Security Readiness Score (0–100%)**, exportable **Markdown / JSON / Printable PDF** compliance reports, **Dry-Run / One-Click Auto-Remediation**, and ready-to-use AWS CLI + Terraform (HCL) remediation snippets.
 
 7. **System Logs & Audit Trail**
-   - Searchable, filterable audit log capturing every mutation, security scan, IaC generation, and RBAC event with `X-Request-ID` correlation.
+   - Searchable, filterable audit log capturing every mutation, security scan, IaC generation, runbook execution, and RBAC event with **`X-Request-ID` and W3C Distributed Tracing (`X-Trace-ID` / `traceparent`)** correlation.
 
 8. **Platform Engineering Extras**
    - **RBAC & JWT Authentication**: `admin`, `sre`, and `viewer` roles with a strict production auth gate (`ENVIRONMENT=production` enforces JWT on all `/api/*` endpoints and disables demo role switching).
-   - **Command Palette (`⌘K` / `Ctrl+K`)** and **5-Language Flag Switcher** (`🇬🇧 EN` default, `🇸🇪 SV`, `🇩🇪 DE`, `🇪🇸 ES`, `🇫🇷 FR`).
+   - **30-Second Guided Demo Tour**, **Command Palette (`⌘K` / `Ctrl+K`)**, and **5-Language Flag Switcher** (`🇬🇧 EN` default, `🇸🇪 SV`, `🇩🇪 DE`, `🇪🇸 ES`, `🇫🇷 FR`).
    - **Companion CLI (`cli/cloudops.py`)**: inspect health, incidents, security scores, and trigger Chaos simulations directly from the terminal.
 
 ---
@@ -251,11 +253,12 @@ cd terraform && terraform fmt -check -recursive && terraform validate
 ```
 
 Every push and pull request triggers [`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml):
-1. **Backend Quality**: `ruff` lint + `pytest` async API & RBAC security tests (using pinned `backend/requirements.lock`).
-2. **Frontend Quality**: `vitest` component/i18n unit tests + `vite build` type-checked production bundle (Node 22).
-3. **IaC & Supply-Chain Security**: `terraform validate`, **Checkov** IaC policy scan, and **Trivy** filesystem vulnerability scan.
-4. **Container Build & CVE Scan**: Multi-stage Docker builds for backend & frontend, **Trivy** image CVE scanning, and publish to **GHCR**.
-5. **Keyless Deployment**: Assumes an AWS IAM role via **GitHub OIDC** (no static AWS keys in GitHub Secrets) and triggers remote pull + restart on EC2 via **AWS Systems Manager (SSM)**.
+1. **Backend Quality**: `ruff` lint + `pytest` async API, SLO, Runbook & RBAC security tests (using pinned `backend/requirements.lock`).
+2. **PostgreSQL 16 & Alembic Integration**: runs `alembic upgrade head` and full `pytest` suite against a real `postgres:16-alpine` service container.
+3. **Frontend Quality**: `vitest` component/i18n unit tests + code-split `vite build` type-checked production bundle (Node 22).
+4. **IaC & Supply-Chain Security**: `terraform validate` (with automated PR validation summary comments), **Checkov** IaC policy scan, and **Trivy** filesystem vulnerability scan.
+5. **Container Build & CVE Scan**: Multi-stage Docker builds for backend & frontend, **Trivy** image CVE scanning, and publish to **GHCR**.
+6. **Keyless Deployment**: Assumes an AWS IAM role via **GitHub OIDC** (no static AWS keys in GitHub Secrets) and triggers remote pull + restart on EC2 via **AWS Systems Manager (SSM)**.
 
 ---
 
