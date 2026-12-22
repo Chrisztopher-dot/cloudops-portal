@@ -1,10 +1,20 @@
 resource "aws_vpc" "this" {
+  #checkov:skip=CKV2_AWS_11:VPC Flow Logs omitted for Free-Tier cost control; enable aws_flow_log in regulated production
   cidr_block           = var.vpc_cidr
   enable_dns_support   = true
   enable_dns_hostnames = true
 
   tags = {
     Name = "${var.project_name}-${var.environment}-vpc"
+  }
+}
+
+# Lock down the VPC default security group (no ingress/egress rules)
+resource "aws_default_security_group" "default" {
+  vpc_id = aws_vpc.this.id
+
+  tags = {
+    Name = "${var.project_name}-${var.environment}-default-sg-locked"
   }
 }
 
