@@ -21,10 +21,10 @@ const PRIORITY_STYLES: Record<IncidentPriority, string> = {
 };
 
 const STATUS_STYLES: Record<IncidentStatus, string> = {
-  Öppen: "bg-rose-500/15 text-rose-300",
-  Pågår: "bg-amber-500/15 text-amber-300",
-  Väntar: "bg-violet-500/15 text-violet-300",
-  Löst: "bg-emerald-500/15 text-emerald-300",
+  Open: "bg-rose-500/15 text-rose-300",
+  "In Progress": "bg-amber-500/15 text-amber-300",
+  Waiting: "bg-violet-500/15 text-violet-300",
+  Resolved: "bg-emerald-500/15 text-emerald-300",
 };
 
 function formatMinutes(mins: number, breachedLabel: string, leftLabel: string): string {
@@ -140,7 +140,7 @@ export const IncidentsView: React.FC = () => {
     title: "",
     description: "",
     priority: "P2" as IncidentPriority,
-    status: "Öppen" as IncidentStatus,
+    status: "Open" as IncidentStatus,
     service: "Core Platform",
     assignee: "SRE On-Call",
   });
@@ -185,7 +185,7 @@ export const IncidentsView: React.FC = () => {
         title: "",
         description: "",
         priority: "P2",
-        status: "Öppen",
+        status: "Open",
         service: "Core Platform",
         assignee: "SRE On-Call",
       });
@@ -363,10 +363,10 @@ export const IncidentsView: React.FC = () => {
                 onChange={(e) => setNewInc({ ...newInc, status: e.target.value as IncidentStatus })}
                 className="rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-white"
               >
-                <option value="Öppen">{t("inc.status.open")}</option>
-                <option value="Pågår">{t("inc.status.inProgress")}</option>
-                <option value="Väntar">{t("inc.status.waiting")}</option>
-                <option value="Löst">{t("inc.status.resolved")}</option>
+                <option value="Open">{t("inc.status.open")}</option>
+                <option value="In Progress">{t("inc.status.inProgress")}</option>
+                <option value="Waiting">{t("inc.status.waiting")}</option>
+                <option value="Resolved">{t("inc.status.resolved")}</option>
               </select>
               <textarea
                 rows={2}
@@ -418,10 +418,10 @@ export const IncidentsView: React.FC = () => {
               className="rounded-lg border border-slate-800 bg-slate-950 px-3 py-2 text-slate-200"
             >
               <option value="Alla">{t("inc.allStatuses")}</option>
-              <option value="Öppen">{t("inc.status.open")}</option>
-              <option value="Pågår">{t("inc.status.inProgress")}</option>
-              <option value="Väntar">{t("inc.status.waiting")}</option>
-              <option value="Löst">{t("inc.status.resolved")}</option>
+              <option value="Open">{t("inc.status.open")}</option>
+              <option value="In Progress">{t("inc.status.inProgress")}</option>
+              <option value="Waiting">{t("inc.status.waiting")}</option>
+              <option value="Resolved">{t("inc.status.resolved")}</option>
             </select>
           </div>
 
@@ -472,22 +472,22 @@ export const IncidentsView: React.FC = () => {
                       onChange={(e) => handleStatusChange(inc.id, e.target.value as IncidentStatus)}
                       className={`rounded-lg border border-slate-700 px-2.5 py-1.5 text-xs font-medium ${STATUS_STYLES[inc.status]} bg-slate-950`}
                     >
-                      <option value="Öppen">{t("inc.status.open")}</option>
-                      <option value="Pågår">{t("inc.status.inProgress")}</option>
-                      <option value="Väntar">{t("inc.status.waiting")}</option>
-                      <option value="Löst">{t("inc.status.resolved")}</option>
+                      <option value="Open">{t("inc.status.open")}</option>
+                      <option value="In Progress">{t("inc.status.inProgress")}</option>
+                      <option value="Waiting">{t("inc.status.waiting")}</option>
+                      <option value="Resolved">{t("inc.status.resolved")}</option>
                     </select>
                     <div className="flex-1">
                       <div className="flex justify-between font-mono text-[10px]">
                         <span className={inc.sla_breached ? "text-rose-400 font-semibold" : "text-slate-300"}>
-                          {inc.status === "Löst" ? t("inc.slaMet") : formatMinutes(inc.sla_remaining_minutes, t("inc.breached"), t("inc.left"))}
+                          {inc.status === "Resolved" ? t("inc.slaMet") : formatMinutes(inc.sla_remaining_minutes, t("inc.breached"), t("inc.left"))}
                         </span>
                         <span className="text-slate-500">{inc.sla_progress_pct}%</span>
                       </div>
                       <div className="mt-1 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                         <div
                           className={`h-full rounded-full ${
-                            inc.status === "Löst"
+                            inc.status === "Resolved"
                               ? "bg-emerald-500"
                               : inc.sla_breached
                               ? "bg-rose-500"
@@ -560,10 +560,10 @@ export const IncidentsView: React.FC = () => {
                         onChange={(e) => handleStatusChange(inc.id, e.target.value as IncidentStatus)}
                         className={`rounded-md border border-slate-700 px-2 py-1 text-xs font-medium ${STATUS_STYLES[inc.status]} bg-slate-950`}
                       >
-                        <option value="Öppen">{t("inc.status.open")}</option>
-                        <option value="Pågår">{t("inc.status.inProgress")}</option>
-                        <option value="Väntar">{t("inc.status.waiting")}</option>
-                        <option value="Löst">{t("inc.status.resolved")}</option>
+                        <option value="Open">{t("inc.status.open")}</option>
+                        <option value="In Progress">{t("inc.status.inProgress")}</option>
+                        <option value="Waiting">{t("inc.status.waiting")}</option>
+                        <option value="Resolved">{t("inc.status.resolved")}</option>
                       </select>
                     </td>
                     <td className="py-3 pr-3">
@@ -574,14 +574,14 @@ export const IncidentsView: React.FC = () => {
                       <div className="flex items-center justify-between font-mono text-[11px]">
                         <span className={inc.sla_breached ? "text-rose-400 font-semibold" : "text-slate-300"}>
                           <Clock className="mr-1 inline h-3 w-3" />
-                          {inc.status === "Löst" ? t("inc.slaMet") : formatMinutes(inc.sla_remaining_minutes, t("inc.breached"), t("inc.left"))}
+                          {inc.status === "Resolved" ? t("inc.slaMet") : formatMinutes(inc.sla_remaining_minutes, t("inc.breached"), t("inc.left"))}
                         </span>
                         <span className="text-slate-500">{inc.sla_progress_pct}%</span>
                       </div>
                       <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
                         <div
                           className={`h-full rounded-full ${
-                            inc.status === "Löst"
+                            inc.status === "Resolved"
                               ? "bg-emerald-500"
                               : inc.sla_breached
                               ? "bg-rose-500"
@@ -595,7 +595,7 @@ export const IncidentsView: React.FC = () => {
                     </td>
                     <td className="py-3 text-right">
                       <div className="inline-flex items-center gap-1">
-                        {inc.status !== "Löst" && (
+                        {inc.status !== "Resolved" && (
                           <>
                             <button
                               onClick={() => handleRunbook(inc.id, "restart_service", false)}

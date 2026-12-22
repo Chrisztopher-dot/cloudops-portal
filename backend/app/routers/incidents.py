@@ -72,7 +72,7 @@ def _enrich_incident(inc: Incident) -> IncidentOut:
 async def _refresh_incident_metrics(db: AsyncSession) -> None:
     for prio in ("P1", "P2", "P3", "P4"):
         res = await db.execute(
-            select(func.count(Incident.id)).where(Incident.priority == prio, Incident.status != "Löst")
+            select(func.count(Incident.id)).where(Incident.priority == prio, Incident.status != "Resolved")
         )
         ACTIVE_INCIDENTS_GAUGE.labels(priority=prio).set(res.scalar_one() or 0)
 
@@ -139,10 +139,10 @@ async def execute_runbook_action(
 
     now = datetime.now(UTC)
     if payload.resolve_incident:
-        inc.status = "Löst"
+        inc.status = "Resolved"
         inc.resolved_at = now
-    elif inc.status == "Öppen":
-        inc.status = "Pågår"
+    elif inc.status == "Open":
+        inc.status = "In Progress"
     inc.updated_at = now
     await db.commit()
     await db.refresh(inc)
@@ -220,7 +220,7 @@ async def create_incident(
         assignee=payload.assignee,
         sla_target_minutes=sla_minutes,
         sla_deadline=now + timedelta(minutes=sla_minutes),
-        resolved_at=now if payload.status == "Löst" else None,
+        resolved_at=now if payload.status == "Resolved" else None,
         created_at=now,
         updated_at=now,
     )
@@ -274,9 +274,9 @@ async def update_incident(
         inc.sla_deadline = base_created + timedelta(minutes=sla_min)
 
     if "status" in data:
-        if inc.status == "Löst" and inc.resolved_at is None:
+        if inc.status == "Resolved" and inc.resolved_at is None:
             inc.resolved_at = datetime.now(UTC)
-        elif inc.status != "Löst":
+        elif inc.status != "Resolved":
             inc.resolved_at = None
 
     inc.updated_at = datetime.now(UTC)

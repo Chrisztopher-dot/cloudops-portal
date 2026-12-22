@@ -64,14 +64,14 @@ class IaCBlueprintResponse(BaseModel):
 
 # --- Incidents & Post-Mortems ---
 PriorityType = Literal["P1", "P2", "P3", "P4"]
-StatusType = Literal["Öppen", "Pågår", "Väntar", "Löst"]
+StatusType = Literal["Open", "In Progress", "Waiting", "Resolved"]
 
 
 class IncidentCreate(BaseModel):
     title: str = Field(..., min_length=3, max_length=200)
     description: str = ""
     priority: PriorityType = "P3"
-    status: StatusType = "Öppen"
+    status: StatusType = "Open"
     service: str = "Core Platform"
     assignee: str = "SRE On-Call"
 

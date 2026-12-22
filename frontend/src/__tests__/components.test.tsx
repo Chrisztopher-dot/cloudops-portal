@@ -105,8 +105,8 @@ describe("CloudOps Portal UI Components", () => {
     vi.spyOn(api, "getSecurityAudit").mockResolvedValue({ score: 92 } as never);
     vi.spyOn(api, "getDrift").mockResolvedValue({ total_drifts: 0 } as never);
     vi.spyOn(api, "getIncidents").mockResolvedValue([
-      { id: 1, priority: "P1", status: "Öppen" },
-      { id: 2, priority: "P2", status: "Löst" },
+      { id: 1, priority: "P1", status: "Open" },
+      { id: 2, priority: "P2", status: "Resolved" },
     ] as never);
     vi.spyOn(api, "getFinOps").mockResolvedValue({ forecast_eom_usd: 1250, monthly_budget_usd: 1500 } as never);
 
@@ -126,5 +126,33 @@ describe("CloudOps Portal UI Components", () => {
     fireEvent.click(screen.getByText("92%"));
     expect(onNavigate).toHaveBeenCalledWith("security");
     vi.restoreAllMocks();
+  });
+
+  it("propagates API JSON detail errors on HTTP 401/403 responses", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify({ detail: "Access denied (RBAC): role 'viewer' lacks permission." }), {
+        status: 403,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    await expect(api.deleteIncident(1)).rejects.toThrow("Access denied (RBAC): role 'viewer' lacks permission.");
+    fetchSpy.mockRestore();
+  });
+
+  it("handles RBAC viewer/sre/admin tokens on apiRequest headers", async () => {
+    localStorage.setItem("cloudops_jwt_token", "test-jwt-token");
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { "Content-Type": "application/json" },
+      })
+    );
+
+    await api.getIncidents();
+    const callInit = fetchSpy.mock.calls[0]?.[1];
+    expect((callInit?.headers as Record<string, string>)?.Authorization).toBe("Bearer test-jwt-token");
+    localStorage.removeItem("cloudops_jwt_token");
+    fetchSpy.mockRestore();
   });
 });

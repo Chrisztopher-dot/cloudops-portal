@@ -57,7 +57,7 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
           awsRegion: aws.region || "eu-north-1",
           securityScore: sec.score,
           drifts: drift.total_drifts,
-          activeP1P2: incs.filter((i) => i.status !== "Löst" && (i.priority === "P1" || i.priority === "P2")).length,
+          activeP1P2: incs.filter((i) => i.status !== "Resolved" && (i.priority === "P1" || i.priority === "P2")).length,
           forecastUsd: fin.forecast_eom_usd,
           budgetUsd: fin.monthly_budget_usd,
         });

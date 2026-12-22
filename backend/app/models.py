@@ -52,7 +52,7 @@ class Incident(Base):
     title: Mapped[str] = mapped_column(String(200), nullable=False)
     description: Mapped[str] = mapped_column(Text, default="")
     priority: Mapped[str] = mapped_column(String(4), default="P3", index=True)  # P1, P2, P3, P4
-    status: Mapped[str] = mapped_column(String(20), default="Öppen", index=True)  # Öppen, Pågår, Väntar, Löst
+    status: Mapped[str] = mapped_column(String(20), default="Open", index=True)  # Open, In Progress, Waiting, Resolved
     service: Mapped[str] = mapped_column(String(100), default="Core Platform")
     assignee: Mapped[str] = mapped_column(String(100), default="SRE On-Call")
     sla_target_minutes: Mapped[int] = mapped_column(Integer, default=1440)

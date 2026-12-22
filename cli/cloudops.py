@@ -107,8 +107,8 @@ def cmd_incidents(_args: argparse.Namespace) -> None:
     items = _api_get("/api/incidents")
     print(f"=== Incidents ({len(items)}) ===")
     for inc in items:
-        sla = "SLA OK" if inc["status"] == "Löst" else f"{inc['sla_remaining_minutes']}m kvar"
-        print(f"- {inc['ticket_key']} [{inc['priority']}] ({inc['status']:<6}) {inc['title']} | {sla}")
+        sla = "SLA OK" if inc["status"] == "Resolved" else f"{inc['sla_remaining_minutes']}m left"
+        print(f"- {inc['ticket_key']} [{inc['priority']}] ({inc['status']:<11}) {inc['title']} | {sla}")
 
 
 def cmd_tf(args: argparse.Namespace) -> None:

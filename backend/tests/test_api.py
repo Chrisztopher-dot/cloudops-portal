@@ -169,7 +169,7 @@ async def test_incidents_sla_postmortems_and_security_audit(client):
             "title": "API Gateway 502 i eu-north-1",
             "description": "Testincident för SLA & webhook",
             "priority": "P1",
-            "status": "Öppen",
+            "status": "Open",
             "service": "Core API",
             "assignee": "Test SRE",
         },
@@ -178,7 +178,7 @@ async def test_incidents_sla_postmortems_and_security_audit(client):
     inc = create.json()
     assert inc["sla_target_minutes"] == 60
 
-    patch = await client.patch(f"/api/incidents/{inc['id']}", headers=headers, json={"status": "Löst"})
+    patch = await client.patch(f"/api/incidents/{inc['id']}", headers=headers, json={"status": "Resolved"})
     assert patch.status_code == 200
     assert patch.json()["resolved_at"] is not None
 
@@ -357,7 +357,7 @@ async def test_incident_mutations_enforce_rbac(client):
             "title": "Unauthorized incident",
             "description": "Should be blocked",
             "priority": "P3",
-            "status": "Öppen",
+            "status": "Open",
             "service": "Core API",
             "assignee": "Viewer",
         },
@@ -372,7 +372,7 @@ async def test_incident_mutations_enforce_rbac(client):
             "title": "SRE created incident",
             "description": "RBAC check",
             "priority": "P3",
-            "status": "Öppen",
+            "status": "Open",
             "service": "Core API",
             "assignee": "SRE",
         },

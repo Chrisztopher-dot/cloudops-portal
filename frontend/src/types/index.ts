@@ -148,7 +148,7 @@ export interface IaCBlueprintResponse {
 }
 
 export type IncidentPriority = "P1" | "P2" | "P3" | "P4";
-export type IncidentStatus = "Öppen" | "Pågår" | "Väntar" | "Löst";
+export type IncidentStatus = "Open" | "In Progress" | "Waiting" | "Resolved";
 
 export interface Incident {
   id: number;
