@@ -109,10 +109,19 @@ export function exportComplianceReportJson(report: SecurityAuditReport) {
   );
 }
 
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function openPrintablePdf(title: string, htmlBody: string) {
   const w = window.open("", "_blank", "width=900,height=700");
   if (!w) return;
-  w.document.write(`<!doctype html><html><head><title>${title}</title><style>
+  w.document.write(`<!doctype html><html><head><title>${escapeHtml(title)}</title><style>
     body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #0f172a; padding: 32px; line-height: 1.5; }
     h1 { font-size: 22px; margin: 0 0 6px; color: #020617; }
     h2 { font-size: 15px; margin: 22px 0 8px; border-bottom: 1px solid #cbd5e1; padding-bottom: 4px; }
@@ -138,7 +147,7 @@ export function exportFinOpsPdf(data: FinOpsOverview) {
   const rows = data.idle_resources
     .map(
       (r) =>
-        `<tr><td><strong>${r.name}</strong><br/><small>${r.resource_id}</small></td><td>${r.type}</td><td>${r.finding}</td><td>${r.recommendation}</td><td><strong>$${r.potential_savings_usd.toFixed(2)}</strong></td></tr>`
+        `<tr><td><strong>${escapeHtml(r.name)}</strong><br/><small>${escapeHtml(r.resource_id)}</small></td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.finding)}</td><td>${escapeHtml(r.recommendation)}</td><td><strong>$${r.potential_savings_usd.toFixed(2)}</strong></td></tr>`
     )
     .join("");
   openPrintablePdf(
@@ -160,13 +169,13 @@ export function exportComplianceReportPdf(report: SecurityAuditReport) {
   const rows = report.automated_checks
     .map((c) => {
       const cls = c.status === "PASS" ? "pass" : c.status === "FAIL" ? "fail" : "warn";
-      return `<tr><td><span class="badge ${cls}">${c.status}</span></td><td><strong>${c.title}</strong></td><td>${c.category}</td><td>${c.severity}</td><td>${c.summary}</td></tr>`;
+      return `<tr><td><span class="badge ${cls}">${escapeHtml(c.status)}</span></td><td><strong>${escapeHtml(c.title)}</strong></td><td>${escapeHtml(c.category)}</td><td>${escapeHtml(c.severity)}</td><td>${escapeHtml(c.summary)}</td></tr>`;
     })
     .join("");
   openPrintablePdf(
     "CloudOps Portal — Cloud Security & Compliance Report",
     `<h1>CloudOps Portal — Cloud Security & Compliance Report</h1>
-     <div class="meta">Generated: ${new Date().toLocaleString()} · Source: ${report.source}</div>
+     <div class="meta">Generated: ${escapeHtml(new Date().toLocaleString())} · Source: ${escapeHtml(report.source)}</div>
      <div class="kpi-row">
        <div class="kpi"><div class="kpi-label">Readiness Score</div><div class="kpi-val">${report.score}%</div></div>
        <div class="kpi"><div class="kpi-label">Passed</div><div class="kpi-val">${report.summary.passed}</div></div>
