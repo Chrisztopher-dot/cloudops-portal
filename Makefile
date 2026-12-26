@@ -32,7 +32,7 @@ tf-plan:
 	terraform -chdir=terraform plan -compact-warnings
 
 helm-lint:
-	helm lint helm/cloudops-portal --strict && helm template cloudops-portal helm/cloudops-portal | kubeconform -strict -summary -kubernetes-version 1.31.0
+	helm lint helm/cloudops-portal --strict && helm template cloudops-portal helm/cloudops-portal | kubeconform -strict -summary -kubernetes-version 1.38.0
 
 cli-status:
 	./cli/cloudops.py status && ./cli/cloudops.py audit

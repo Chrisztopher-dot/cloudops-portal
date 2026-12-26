@@ -26,7 +26,7 @@ class MonitoredEndpoint(Base):
     last_checked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
-    metrics: Mapped[list["EndpointMetric"]] = relationship(
+    metrics: Mapped[list[EndpointMetric]] = relationship(
         back_populates="endpoint", cascade="all, delete-orphan"
     )
 
@@ -41,7 +41,7 @@ class EndpointMetric(Base):
     is_up: Mapped[bool] = mapped_column(Boolean, default=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, index=True)
 
-    endpoint: Mapped["MonitoredEndpoint"] = relationship(back_populates="metrics")
+    endpoint: Mapped[MonitoredEndpoint] = relationship(back_populates="metrics")
 
 
 class Incident(Base):

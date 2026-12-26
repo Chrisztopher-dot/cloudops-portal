@@ -26,7 +26,7 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
-import { api } from "../api/client";
+import { api, getAuthToken } from "../api/client";
 import { useI18n } from "../i18n/I18nContext";
 import type { AlertWebhook, AwsOverview, ChaosState, HostMetrics, MonitoredEndpoint, SloBudgetStatus } from "../types";
 import { ConfirmModal } from "./ConfirmModal";
@@ -127,7 +127,9 @@ export const ObservabilityView: React.FC<Props> = ({
 
     // Live WebSocket telemetry stream (psutil + chaos state every 2.5s)
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-    const ws = new WebSocket(`${proto}//${window.location.host}/ws/telemetry`);
+    const token = getAuthToken();
+    const wsQuery = token ? `?token=${encodeURIComponent(token)}` : "";
+    const ws = new WebSocket(`${proto}//${window.location.host}/ws/telemetry${wsQuery}`);
     ws.onopen = () => setWsConnected(true);
     ws.onclose = () => setWsConnected(false);
     ws.onerror = () => setWsConnected(false);

@@ -4,8 +4,10 @@ import time
 from datetime import UTC, datetime
 
 import psutil
-from fastapi import APIRouter, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, WebSocket, WebSocketDisconnect, status
 
+from app.auth import decode_access_token
+from app.config import settings
 from app.services.chaos_service import chaos_service
 
 router = APIRouter(tags=["Realtime WebSockets"])
@@ -42,6 +44,21 @@ def _snapshot_host() -> dict:
 
 @router.websocket("/ws/telemetry")
 async def websocket_telemetry(websocket: WebSocket):
+    if settings.environment.lower() == "production" or settings.require_auth_for_reads:
+        token = websocket.query_params.get("token", "").strip()
+        if not token:
+            auth_header = websocket.headers.get("authorization", "")
+            if auth_header.startswith("Bearer "):
+                token = auth_header.split(" ", 1)[1].strip()
+        if not token:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason="Authentication required")
+            return
+        try:
+            decode_access_token(token)
+        except Exception:
+            await websocket.close(code=status.WS_1008_POLICY_VIOLATION, reason="Invalid or expired token")
+            return
+
     await websocket.accept()
     try:
         while True:

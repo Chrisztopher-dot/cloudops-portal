@@ -91,7 +91,7 @@ async def correlation_and_rate_limit_middleware(request: Request, call_next):
                 )
 
             # Enforce JWT authentication on all /api/* routes in production (except login/health)
-            require_jwt = settings.environment == "production" or settings.require_auth_for_reads
+            require_jwt = settings.environment.lower() == "production" or settings.require_auth_for_reads
             public_paths = {"/api/health", "/api/auth/login"}
             if require_jwt and request.url.path not in public_paths:
                 auth_header = request.headers.get("Authorization", "")

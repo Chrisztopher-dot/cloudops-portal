@@ -23,7 +23,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: "pip"
           cache-dependency-path: backend/requirements.lock
       - name: Install locked dependencies
@@ -57,7 +57,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.14"
           cache: "pip"
           cache-dependency-path: backend/requirements.lock
       - name: Install locked dependencies
@@ -83,7 +83,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
-          node-version: "22"
+          node-version: "26"
           cache: "npm"
           cache-dependency-path: frontend/package.json
       - name: Install dependencies
@@ -154,14 +154,14 @@ jobs:
       - name: Helm Template & Kubeconform Schema Validation (default values)
         run: |
           helm template cloudops-portal helm/cloudops-portal \
-            | kubeconform -strict -summary -kubernetes-version 1.31.0
+            | kubeconform -strict -summary -kubernetes-version 1.38.0
       - name: Helm Template & Kubeconform Schema Validation (optional toggles disabled)
         run: |
           helm template cloudops-portal helm/cloudops-portal \
             --set ingress.tls.enabled=false \
             --set backend.autoscaling.enabled=false \
             --set networkPolicy.enabled=false \
-            | kubeconform -strict -summary -kubernetes-version 1.31.0
+            | kubeconform -strict -summary -kubernetes-version 1.38.0
 
   dependency-trivy-scan:
     name: Trivy Dependency & Config Scan
@@ -169,7 +169,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - name: Run Trivy vulnerability scanner (repo filesystem)
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           scan-type: "fs"
           scan-ref: "."
@@ -204,7 +204,7 @@ jobs:
           load: true
           tags: cloudops-backend:scan
       - name: Trivy scan Backend Docker image
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "cloudops-backend:scan"
           severity: "CRITICAL,HIGH"
@@ -218,7 +218,7 @@ jobs:
           load: true
           tags: cloudops-frontend:scan
       - name: Trivy scan Frontend Docker image
-        uses: aquasecurity/trivy-action@master
+        uses: aquasecurity/trivy-action@v0.36.0
         with:
           image-ref: "cloudops-frontend:scan"
           severity: "CRITICAL,HIGH"

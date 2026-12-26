@@ -394,3 +394,76 @@ async def test_webhook_urls_are_masked_in_api_responses(client):
         assert "CLOUDOPS_DEMO" not in hook["url"]
         assert "****" in hook["url"]
         assert hook["url"].startswith("https://")
+
+
+@pytest.mark.asyncio
+async def test_websocket_telemetry_auth_in_production(client, monkeypatch):
+    from fastapi import status as fa_status
+
+    from app.config import settings
+    from app.routers.realtime import websocket_telemetry
+
+    class FakeWebSocket:
+        def __init__(self, token: str | None = None, auth_header: str | None = None):
+            self.query_params = {"token": token} if token else {}
+            self.headers = {"authorization": auth_header} if auth_header else {}
+            self.closed_code = None
+            self.accepted = False
+
+        async def close(self, code=1000, reason=None):
+            self.closed_code = code
+
+        async def accept(self):
+            self.accepted = True
+
+        async def send_json(self, _payload):
+            raise RuntimeError("stop loop after first frame")
+
+    monkeypatch.setattr(settings, "environment", "production")
+
+    # Missing token must be rejected with 1008
+    ws_unauth = FakeWebSocket()
+    await websocket_telemetry(ws_unauth)
+    assert ws_unauth.accepted is False
+    assert ws_unauth.closed_code == fa_status.WS_1008_POLICY_VIOLATION
+
+    # Invalid token must be rejected with 1008
+    ws_bad = FakeWebSocket(token="invalid.jwt.token")
+    await websocket_telemetry(ws_bad)
+    assert ws_bad.accepted is False
+    assert ws_bad.closed_code == fa_status.WS_1008_POLICY_VIOLATION
+
+    # Valid JWT must be accepted (switch back briefly to mint demo token)
+    monkeypatch.setattr(settings, "environment", "development")
+    token = await _get_token(client, "viewer")
+    monkeypatch.setattr(settings, "environment", "production")
+
+    ws_ok = FakeWebSocket(token=token)
+    await websocket_telemetry(ws_ok)
+    assert ws_ok.accepted is True
+    assert ws_ok.closed_code is None
+
+
+@pytest.mark.asyncio
+async def test_iac_generator_uses_aws_provider_v6(client):
+    resp = await client.post(
+        "/api/iac/generate",
+        json={
+            "project_name": "sync-check",
+            "environment": "Prod",
+            "aws_region": "eu-north-1",
+            "vpc_cidr": "10.30.0.0/16",
+            "vpc_layout": "Multi-AZ",
+            "instance_type": "t3.micro",
+            "strict_ssh_cidr": "203.0.113.10/32",
+            "backup_policy": "Daily",
+            "backup_retention_days": 14,
+            "enable_kms_encryption": True,
+            "enable_imdsv2": True,
+            "enable_https_only": True,
+            "enable_waf": False,
+            "enable_flow_logs": False,
+        },
+    )
+    assert resp.status_code == 200
+    assert 'version = "~> 6.0"' in resp.json()["files"]["main.tf"]

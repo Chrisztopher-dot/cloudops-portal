@@ -1,20 +1,20 @@
-# Reproducible pinned dependencies for Docker & CI (Python 3.12)
+# Reproducible pinned dependencies for Docker & CI (Python 3.14)
 # Local development may continue using requirements.txt for cross-version flexibility.
-alembic==1.14.0
+alembic==1.20.1
 aiosqlite==0.22.1
 asyncpg==0.32.0
-boto3==1.45.7
-fastapi==0.168.4
+boto3==1.45.8
+fastapi==0.168.5
 httpx==0.29.0
 prometheus-client==0.27.0
 prometheus-fastapi-instrumentator==8.1.1
-psutil==6.1.0
+psutil==7.2.2
 pydantic==2.14.4
 pydantic-settings==2.16.4
-pytest==8.3.4
-pytest-asyncio==0.26.0
+pytest==9.2.0
+pytest-asyncio==1.5.0
 python-multipart==0.0.37
-redis==5.3.1
+redis==8.2.1
 ruff==0.17.8
 sqlalchemy[asyncio]==2.1.10
 uvicorn[standard]==0.58.0
