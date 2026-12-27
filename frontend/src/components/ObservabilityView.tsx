@@ -163,13 +163,13 @@ export const ObservabilityView: React.FC<Props> = ({
     setError(null);
     try {
       const res = await api.sendTestAlert();
-      setAlertFeedback(`Testlarm skickat till ${res.sent} webhook-kanal(er).`);
-      addToast("success", "Testlarm skickat", `${res.sent} webhook-kanal(er) notifierade.`);
+      setAlertFeedback(`Test alert sent to ${res.sent} webhook channel(s).`);
+      addToast("success", "Test alert sent", `${res.sent} webhook channel(s) notified.`);
       await loadAll();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Kunde inte skicka testlarm";
+      const msg = err instanceof Error ? err.message : "Failed to send test alert";
       setError(msg);
-      addToast("error", "Testlarm blockerat", msg);
+      addToast("error", "Test alert blocked", msg);
     }
   };
 
@@ -218,7 +218,7 @@ export const ObservabilityView: React.FC<Props> = ({
         active,
         mode,
         latency_ms: active ? chaosLatency : 0,
-        reason: active ? `Manuell Chaos-övning (${mode})` : "Återställd till normaldrift",
+        reason: active ? `Manual Chaos drill (${mode})` : "Restored to normal operations",
       });
       setChaos(updated);
       onChaosChange?.(updated);
@@ -227,12 +227,12 @@ export const ObservabilityView: React.FC<Props> = ({
       addToast(
         active ? "warning" : "success",
         active ? `Chaos active: ${mode}` : "Normal operations restored",
-        active ? `Injicerad latens: +${chaosLatency} ms` : "Alla endpoints återgår till normalläge."
+        active ? `Injected latency: +${chaosLatency} ms` : "All endpoints returning to normal status."
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Chaos-åtgärd misslyckades";
+      const msg = err instanceof Error ? err.message : "Chaos action failed";
       setError(msg);
-      addToast("error", "Chaos-åtgärd nekad", msg);
+      addToast("error", "Chaos action denied", msg);
     }
   };
 
@@ -882,9 +882,9 @@ export const ObservabilityView: React.FC<Props> = ({
                   </span>
                 </div>
                 <div className="mt-1 font-mono text-[11px] text-slate-400">{alarm.metric}</div>
-                <div className="mt-1 flex justify-between text-[11px] text-slate-500">
+                <div className="mt-1 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
                   <span>{t("obs.threshold")}: {alarm.threshold}</span>
-                  <span className="font-mono">{alarm.resource}</span>
+                  <span className="truncate font-mono">{alarm.resource}</span>
                 </div>
               </div>
             ))}
@@ -957,8 +957,10 @@ export const ObservabilityView: React.FC<Props> = ({
                 </span>
               </div>
               <div className="mt-1 truncate font-mono text-[11px] text-slate-500">{wh.url}</div>
-              <div className="mt-2 flex flex-wrap items-center justify-between gap-1 text-[11px]">
-                <span className="text-slate-400">{t("obs.events")}: {wh.events}</span>
+              <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="break-words text-slate-400">
+                  {t("obs.events")}: {wh.events.split(",").join(", ")}
+                </span>
                 <span className="whitespace-nowrap font-mono text-emerald-400">{wh.last_status}</span>
               </div>
             </div>

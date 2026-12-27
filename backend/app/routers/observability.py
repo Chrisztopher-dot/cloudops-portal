@@ -37,7 +37,7 @@ async def get_host_metrics():
         cpu_pct = min(98.5, round(cpu_pct + 28.0, 1))
 
     return {
-        "hostname": f"cloudops-prod-{settings.aws_region}" if settings.mock_aws else platform.node(),
+        "hostname": f"cloudops-{settings.aws_region}" if settings.mock_aws else platform.node(),
         "os": f"{platform.system()} {platform.release()}",
         "cpu_percent": round(cpu_pct, 1),
         "cpu_cores": psutil.cpu_count(logical=True) or 1,
@@ -298,9 +298,9 @@ async def get_services_health():
     return {
         "services": [
             {"name": "FastAPI Control Plane", "status": "UP", "detail": f"v{settings.app_version} ({settings.environment})"},
-            {"name": "Primary Database", "status": "UP", "detail": "PostgreSQL / Async SQLAlchemy"},
+            {"name": "Primary Database", "status": "UP", "detail": "PostgreSQL / SQLAlchemy"},
             {"name": "Redis Cache & Rate Limit", "status": "UP" if cache_client.connected else "FALLBACK", "detail": "Connected" if cache_client.connected else "In-Memory Fallback"},
-            {"name": "WebSocket Telemetry", "status": "UP", "detail": "/ws/telemetry (2.5s push)"},
+            {"name": "WebSocket Telemetry", "status": "UP", "detail": "/ws/telemetry (2.5s)"},
             {"name": "AWS SDK (boto3)", "status": "UP", "detail": "MOCK_AWS" if settings.mock_aws else f"Live ({settings.aws_region})"},
             {"name": "Prometheus Exporter", "status": "UP", "detail": "/metrics active"},
         ]
@@ -332,7 +332,7 @@ async def configure_chaos(
         actor=user.email,
         target=state["mode"],
         details=(
-            f"Simulering startad: mode={state['mode']}, latency=+{state['latency_ms']}ms. Orsak: {payload.reason}"
+            f"Simulation started: mode={state['mode']}, latency=+{state['latency_ms']}ms. Reason: {payload.reason}"
             if state["active"]
             else "Chaos Engineering simulation cleared. Normal operations restored."
         ),
@@ -342,8 +342,8 @@ async def configure_chaos(
         await dispatch_alert(
             db,
             event_type="CHAOS",
-            title=f"Chaos Engineering aktiverat: {state['mode']}",
-            message=f"Utlöst av {user.email} (+{state['latency_ms']} ms). Orsak: {payload.reason}",
+            title=f"Chaos Engineering activated: {state['mode']}",
+            message=f"Triggered by {user.email} (+{state['latency_ms']} ms). Reason: {payload.reason}",
             severity="CRITICAL",
         )
     return state

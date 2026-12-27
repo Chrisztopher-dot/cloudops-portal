@@ -59,7 +59,7 @@ async def toggle_manual_check(
         module="Security Auditor",
         actor=user.email,
         target=rule_id,
-        details=f"Manuell kontroll '{rule_id}' markerad som {'GODKÄND' if payload.checked else 'EJ VERIFIERAD'}",
+        details=f"Manual control '{rule_id}' marked as {'PASSED' if payload.checked else 'NOT VERIFIED'}",
     )
     return await evaluate_compliance(db)
 
@@ -82,7 +82,7 @@ async def auto_remediate_rule(
         module="Security Auditor",
         actor=user.email,
         target=rule_id,
-        details=f"{outcome['message']} (Ny Security Score: {updated_report['score']}%)",
+        details=f"{outcome['message']} (New Security Score: {updated_report['score']}%)",
         severity="INFO" if payload.dry_run else "WARN",
     )
 
@@ -90,8 +90,8 @@ async def auto_remediate_rule(
         await dispatch_alert(
             db,
             event_type="AUTO_REMEDIATION",
-            title=f"Auto-Remediation tillämpad för {rule_id}",
-            message=f"Utförd av {user.email}: {'; '.join(outcome['actions'])}. Ny poäng: {updated_report['score']}%.",
+            title=f"Auto-Remediation applied for {rule_id}",
+            message=f"Executed by {user.email}: {'; '.join(outcome['actions'])}. New score: {updated_report['score']}%.",
             severity="INFO",
         )
 

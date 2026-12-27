@@ -25,7 +25,7 @@ def _snapshot_host() -> dict:
     if chaos["active"] and chaos["mode"] == "latency_spike":
         cpu_pct = min(98.5, round(cpu_pct + 28.0, 1))
     return {
-        "hostname": f"cloudops-prod-{settings.aws_region}" if settings.mock_aws else platform.node(),
+        "hostname": f"cloudops-{settings.aws_region}" if settings.mock_aws else platform.node(),
         "os": f"{platform.system()} {platform.release()}",
         "cpu_percent": round(cpu_pct, 1),
         "cpu_cores": psutil.cpu_count(logical=True) or 1,

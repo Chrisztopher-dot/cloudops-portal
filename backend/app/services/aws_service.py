@@ -302,8 +302,8 @@ class AWSService:
                 open_rules = [r for r in sg["ingress"] if r["port"] == 22 and r["cidr"] in ("0.0.0.0/0", "::/0")]
                 if open_rules:
                     actions.append(
-                        f"Revoke ingress TCP/22 från 0.0.0.0/0 på {sg['group_id']} ({sg['group_name']}) "
-                        "och ersätt med VPN CIDR 203.0.113.10/32"
+                        f"Revoke ingress TCP/22 from 0.0.0.0/0 on {sg['group_id']} ({sg['group_name']}) "
+                        "and replace with VPN CIDR 203.0.113.10/32"
                     )
                     if not dry_run:
                         sg["ingress"] = [
@@ -314,24 +314,24 @@ class AWSService:
         elif rule_id == "auto-ebs-encryption":
             for inst in self._mock_instances:
                 if not inst["ebs_encrypted"]:
-                    actions.append(f"Aktivera KMS EBS-kryptering för {inst['instance_id']} ({inst['name']})")
+                    actions.append(f"Enable KMS EBS encryption for {inst['instance_id']} ({inst['name']})")
                     if not dry_run:
                         inst["ebs_encrypted"] = True
         elif rule_id == "auto-backup-tags":
             for inst in self._mock_instances:
                 if "Backup" not in inst["tags"]:
-                    actions.append(f"Applicera tagg Backup=daily-14d på {inst['instance_id']} ({inst['name']})")
+                    actions.append(f"Apply Backup=daily-14d tag on {inst['instance_id']} ({inst['name']})")
                     if not dry_run:
                         inst["tags"]["Backup"] = "daily-14d"
         elif rule_id == "auto-imdsv2":
             for inst in self._mock_instances:
                 if not inst["imdsv2_required"]:
-                    actions.append(f"Påtvinga IMDSv2 (HttpTokens=required) på {inst['instance_id']} ({inst['name']})")
+                    actions.append(f"Enforce IMDSv2 (HttpTokens=required) on {inst['instance_id']} ({inst['name']})")
                     if not dry_run:
                         inst["imdsv2_required"] = True
         elif rule_id == "auto-cloudtrail":
             if not self._mock_cloudtrail:
-                actions.append("Aktivera Multi-Region CloudTrail med loggfilsvalidering (org-audit-trail)")
+                actions.append("Enable Multi-Region CloudTrail with log file validation (org-audit-trail)")
                 if not dry_run:
                     self._mock_cloudtrail = True
         else:
@@ -340,7 +340,7 @@ class AWSService:
                 "dry_run": dry_run,
                 "applied": False,
                 "actions": [],
-                "message": "Regeln kräver manuell verifiering eller stöds inte för auto-remediation.",
+                "message": "Rule requires manual verification or does not support auto-remediation.",
             }
 
         return {

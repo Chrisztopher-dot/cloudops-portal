@@ -398,7 +398,7 @@ variable "backup_retention_days" {{
 '''
 
     highlights = [
-        f"VPC layout: {req.vpc_layout} ({az_count} AZs in {req.aws_region})",
+        f"VPC layout: {req.vpc_layout} ({az_count} AZ{'s' if az_count != 1 else ''} in {req.aws_region})",
         f"SSH restricted to {req.strict_ssh_cidr} (zero 0.0.0.0/0 exposure)",
         "IMDSv2 enforced" if req.enable_imdsv2 else "IMDSv1/v2 allowed (hardening recommended)",
         "KMS-encrypted GP3 EBS volumes" if req.enable_kms_encryption else "KMS encryption disabled",

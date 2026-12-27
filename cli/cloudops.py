@@ -24,18 +24,22 @@ import urllib.request
 from pathlib import Path
 
 API_BASE = os.environ.get("CLOUDOPS_API_URL", "http://127.0.0.1:8000").rstrip("/")
+API_TOKEN = os.environ.get("CLOUDOPS_TOKEN", "").strip()
 REPO_ROOT = Path(__file__).resolve().parent.parent
 TF_DIR = REPO_ROOT / "terraform"
 
 
 def _api_get(path: str) -> dict | list:
     url = f"{API_BASE}{path}"
-    req = urllib.request.Request(url, headers={"Accept": "application/json"})
+    headers = {"Accept": "application/json"}
+    if API_TOKEN:
+        headers["Authorization"] = f"Bearer {API_TOKEN}"
+    req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=10) as resp:
             return json.loads(resp.read().decode("utf-8"))
     except urllib.error.URLError as exc:
-        print(f"[ERROR] Kunde inte nå CloudOps API ({url}): {exc}", file=sys.stderr)
+        print(f"[ERROR] Could not reach CloudOps API ({url}): {exc}", file=sys.stderr)
         sys.exit(1)
 
 
@@ -57,7 +61,7 @@ def cmd_ec2(_args: argparse.Namespace) -> None:
     data = _api_get("/api/aws/instances")
     print(f"=== AWS EC2 Instances ({data['region']} | source={data['source']}) ===")
     if not data["instances"]:
-        print("Inga EC2-instanser hittades.")
+        print("No EC2 instances found.")
         return
     for inst in data["instances"]:
         tags = ", ".join(f"{k}={v}" for k, v in inst.get("tags", {}).items()) or "-"
@@ -105,10 +109,12 @@ def cmd_finops(_args: argparse.Namespace) -> None:
 
 def cmd_incidents(_args: argparse.Namespace) -> None:
     items = _api_get("/api/incidents")
+    status_map = {"Öppen": "Open", "Pågår": "In Progress", "Väntar": "Waiting", "Löst": "Resolved"}
     print(f"=== Incidents ({len(items)}) ===")
     for inc in items:
-        sla = "SLA OK" if inc["status"] == "Resolved" else f"{inc['sla_remaining_minutes']}m left"
-        print(f"- {inc['ticket_key']} [{inc['priority']}] ({inc['status']:<11}) {inc['title']} | {sla}")
+        disp_status = status_map.get(inc["status"], inc["status"])
+        sla = "SLA OK" if disp_status == "Resolved" else f"{inc['sla_remaining_minutes']}m left"
+        print(f"- {inc['ticket_key']} [{inc['priority']}] ({disp_status:<11}) {inc['title']} | {sla}")
 
 
 def cmd_tf(args: argparse.Namespace) -> None:

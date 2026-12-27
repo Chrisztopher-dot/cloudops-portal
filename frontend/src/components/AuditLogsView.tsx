@@ -126,6 +126,18 @@ export const AuditLogsView: React.FC = () => {
           <option value="WARN">WARN</option>
           <option value="CRITICAL">CRITICAL</option>
         </select>
+        {(moduleFilter !== "Alla" || severityFilter !== "Alla" || search) && (
+          <button
+            onClick={() => {
+              setModuleFilter("Alla");
+              setSeverityFilter("Alla");
+              setSearch("");
+            }}
+            className="whitespace-nowrap rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-sky-300 hover:border-sky-500/40 hover:bg-slate-800"
+          >
+            {t("inc.clearFilters")}
+          </button>
+        )}
       </div>
 
       {/* Mobile Audit Timeline Cards (<md) */}

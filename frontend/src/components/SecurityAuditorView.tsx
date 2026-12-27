@@ -332,7 +332,7 @@ export const SecurityAuditorView: React.FC<Props> = ({ userRole }) => {
                             {copiedId === `${chk.rule_id}-cli` ? t("iac.copied") : t("iac.copy")}
                           </button>
                         </div>
-                        <pre className="whitespace-pre-wrap break-all font-mono text-[11px] text-slate-200">
+                        <pre className="overflow-x-auto whitespace-pre font-mono text-[11px] text-slate-200">
                           <code>{chk.remediation_cli}</code>
                         </pre>
                       </div>

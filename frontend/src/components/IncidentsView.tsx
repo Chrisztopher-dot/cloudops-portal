@@ -498,6 +498,25 @@ export const IncidentsView: React.FC = () => {
                       </div>
                     </div>
                   </div>
+                  {inc.status !== "Resolved" && (
+                    <div className="flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-2.5">
+                      <button
+                        onClick={() => handleRunbook(inc.id, "restart_service", false)}
+                        disabled={runningAction !== null}
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-sky-500/35 bg-sky-500/10 px-2.5 py-1 font-mono text-[10px] text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
+                      >
+                        <Play className="h-2.5 w-2.5" />
+                        Restart
+                      </button>
+                      <button
+                        onClick={() => handleRunbook(inc.id, "scale_replicas", true)}
+                        disabled={runningAction !== null}
+                        className="inline-flex items-center gap-1 whitespace-nowrap rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 font-mono text-[10px] text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+                      >
+                        Scale & Fix
+                      </button>
+                    </div>
+                  )}
                 </div>
               ))
             )}
@@ -554,11 +573,11 @@ export const IncidentsView: React.FC = () => {
                         {inc.priority}
                       </span>
                     </td>
-                    <td className="py-3 pr-3">
+                    <td className="py-3 pr-3 whitespace-nowrap">
                       <select
                         value={inc.status}
                         onChange={(e) => handleStatusChange(inc.id, e.target.value as IncidentStatus)}
-                        className={`rounded-md border border-slate-700 px-2 py-1 text-xs font-medium ${STATUS_STYLES[inc.status]} bg-slate-950`}
+                        className={`whitespace-nowrap rounded-md border border-slate-700 px-2 py-1 text-xs font-medium ${STATUS_STYLES[inc.status]} bg-slate-950`}
                       >
                         <option value="Open">{t("inc.status.open")}</option>
                         <option value="In Progress">{t("inc.status.inProgress")}</option>
@@ -601,7 +620,7 @@ export const IncidentsView: React.FC = () => {
                               onClick={() => handleRunbook(inc.id, "restart_service", false)}
                               disabled={runningAction !== null}
                               title="Runbook: Rolling Restart Service"
-                              className="inline-flex items-center gap-1 rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-1 font-mono text-[10px] text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-sky-500/35 bg-sky-500/10 px-2 py-1 font-mono text-[10px] text-sky-300 hover:bg-sky-500/20 disabled:opacity-50"
                             >
                               <Play className="h-2.5 w-2.5" />
                               Restart
@@ -610,7 +629,7 @@ export const IncidentsView: React.FC = () => {
                               onClick={() => handleRunbook(inc.id, "scale_replicas", true)}
                               disabled={runningAction !== null}
                               title="Runbook: Scale Replicas (+2 Pods) & Resolve"
-                              className="inline-flex items-center gap-1 rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 font-mono text-[10px] text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
+                              className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-1 font-mono text-[10px] text-emerald-300 hover:bg-emerald-500/20 disabled:opacity-50"
                             >
                               Scale & Fix
                             </button>
