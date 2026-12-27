@@ -38,6 +38,10 @@ resource "aws_instance" "cloudops" {
     environment = var.environment
   })
 
+  lifecycle {
+    ignore_changes = [ami]
+  }
+
   tags = {
     Name = "${var.project_name}-${var.environment}-host"
     Role = "control-plane"
