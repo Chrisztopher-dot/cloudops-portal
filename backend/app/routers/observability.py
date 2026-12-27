@@ -10,6 +10,7 @@ from sqlalchemy import desc, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import require_roles
+from app.config import settings
 from app.database import get_db
 from app.models import EndpointMetric, MonitoredEndpoint, User
 from app.redis_client import cache_client
@@ -36,7 +37,7 @@ async def get_host_metrics():
         cpu_pct = min(98.5, round(cpu_pct + 28.0, 1))
 
     return {
-        "hostname": platform.node(),
+        "hostname": f"cloudops-prod-{settings.aws_region}" if settings.mock_aws else platform.node(),
         "os": f"{platform.system()} {platform.release()}",
         "cpu_percent": round(cpu_pct, 1),
         "cpu_cores": psutil.cpu_count(logical=True) or 1,

@@ -214,7 +214,7 @@ terraform apply
 - **Prebuilt GHCR Images & 2 GB Swap**: `docker-compose.prod.yml` pulls prebuilt container images directly from GitHub Container Registry (`ghcr.io`) instead of compiling on the instance, while `user_data.sh.tpl` configures a 2 GB swapfile so even a Free-Tier `t3.micro` (1 GB RAM) runs smoothly.
 - **Production Auth Gate & Fail-Fast Secrets**: Setting `ENVIRONMENT=production` requires valid `HS256`-pinned JWT authentication on all `/api/*` endpoints and the live `/ws/telemetry` WebSocket stream, disables `/docs`, `/redoc`, `/openapi.json`, and demo role-switching (`403 Forbidden`), skips seeding demo `sre`/`viewer` passwords, hashes passwords with OWASP-recommended **PBKDF2-SHA256 (600k iterations)**, and refuses startup if `JWT_SECRET`, `ADMIN_PASSWORD`, or `CORS_ORIGINS` use weak/default values. `docker-compose.prod.yml` enforces fail-closed `${VAR:?...}` secrets and `no-new-privileges:true`.
 - **RBAC, SSRF, Webhook Masking & Non-Root Containers**: Incident and post-mortem mutations enforce `admin`/`sre` RBAC (`admin`-only deletes); outbound alert webhooks enforce HTTPS + public-IP resolution (blocking loopback, RFC1918, and `169.254.169.254` IMDS) and mask URLs in API responses (`...****`); FastAPI mirrors Nginx security headers; both backend (`appuser`) and frontend (`nginx-unprivileged` on `:8080`) run non-root.
-- **Strict IaC & Repository Governance**: Terraform locks down the VPC default Security Group (`aws_default_security_group`, `CKV2_AWS_12`), enforces `ebs_optimized = true`, and passes a strict blocking **Checkov (`soft_fail: false`)** CI gate; `main` branch protection requires all 6 CI validation checks (blocking force-pushes and deletions), alongside GitHub Secret Scanning, Push Protection, Vulnerability Alerts, and Dependabot Security Updates.
+- **Strict IaC & Repository Governance**: Terraform locks down the VPC default Security Group (`aws_default_security_group`, `CKV2_AWS_12`), enforces `ebs_optimized = true`, guards EC2 against accidental AMI-drift replacement (`lifecycle { ignore_changes = [ami] }`), and passes a strict blocking **Checkov (`soft_fail: false`)** CI gate; `main` branch protection requires all 6 CI validation checks (blocking force-pushes and deletions), alongside GitHub Secret Scanning, Push Protection, Vulnerability Alerts, and Dependabot Security Updates.
 - **Static Elastic IP (`aws_eip`) & HTTPS / TLS**: Terraform attaches a persistent Elastic IP so DNS never breaks across restarts; run `./scripts/setup-https.sh <your-domain> <your-email>` on EC2 to provision Let's Encrypt certificates via Certbot and enable HSTS in Nginx.
 - **Secret Hygiene**: `.env`, `terraform.tfvars`, `*.tfstate`, `*.pem`, `*.key`, and local SQLite databases are excluded via `.gitignore`.
 - **Team Remote State & Locking**: For shared/production state, copy [`terraform/backend.tf.example`](./terraform/backend.tf.example) to `terraform/backend.tf` (encrypted, versioned S3 + DynamoDB locking, or Terraform 1.10+ native S3 `use_lockfile = true`). Rationale is documented in [ADR-005](./docs/adr/005-terraform-remote-state-and-locking.md).
@@ -258,15 +258,15 @@ cd terraform && terraform fmt -check -recursive && terraform validate
 
 # Helm chart lint & Kubernetes schema validation
 helm lint helm/cloudops-portal --strict
-helm template cloudops-portal helm/cloudops-portal | kubeconform -strict -summary -kubernetes-version 1.38.0
+helm template cloudops-portal helm/cloudops-portal | kubeconform -strict -summary -kubernetes-version 1.35.0
 ```
 
 Every push and pull request triggers [`.github/workflows/ci-cd.yml`](./.github/workflows/ci-cd.yml):
-1. **Backend Quality**: `ruff` lint + `pytest` async API, SLO, Runbook & RBAC security tests (using pinned `backend/requirements.lock`).
+1. **Backend Quality**: `ruff` lint + `pytest` (`16` async API, SLO, Runbook & RBAC security tests using pinned `backend/requirements.lock`).
 2. **PostgreSQL 16 & Alembic Integration**: runs `alembic upgrade head` and full `pytest` suite against a real `postgres:16-alpine` service container.
-3. **Frontend Quality**: `vitest` component/i18n unit tests + code-split `vite build` type-checked production bundle (Node 26 LTS).
+3. **Frontend Quality**: `vitest` (`8` component, RBAC & i18n unit tests) + code-split `vite build` type-checked production bundle (Node 26 LTS).
 4. **IaC & Supply-Chain Security**: `terraform validate` (with automated PR validation summary comments), strict blocking **Checkov** IaC policy scan (`soft_fail: false`), and **Trivy** filesystem vulnerability scan.
-5. **Kubernetes / Helm Validation**: `helm lint --strict`, `helm template` rendering checks (default values + optional toggles disabled), and **`kubeconform -strict`** schema validation against Kubernetes 1.38 APIs.
+5. **Kubernetes / Helm Validation**: `helm lint --strict`, `helm template` rendering checks (default values + optional toggles disabled), and **`kubeconform -strict`** schema validation against Kubernetes 1.35 APIs.
 6. **Container Build & CVE Scan**: Multi-stage Docker builds for backend & frontend, **Trivy** image CVE scanning, and publish to **GHCR**.
 7. **Keyless Deployment**: Assumes an AWS IAM role via **GitHub OIDC** (no static AWS keys in GitHub Secrets) and triggers remote pull + restart on EC2 via **AWS Systems Manager (SSM)**.
 
@@ -277,6 +277,7 @@ Every push and pull request triggers [`.github/workflows/ci-cd.yml`](./.github/w
 - **Free-Tier `t3.micro` OOM during remote builds**: Building Vite + TypeScript directly on a 1 GB RAM EC2 instance exhausted memory. Solved by moving all container builds into GitHub Actions (publishing to GHCR), switching `docker-compose.prod.yml` to pull prebuilt images, and provisioning a 2 GB swapfile in Terraform `user_data`.
 - **Reproducible Python builds across local & Docker Python 3.14**: Separated flexible local development ranges (`backend/requirements.txt`) from strictly pinned production/CI dependencies (`backend/requirements.lock`) to keep local `.venv`, Docker, and CI aligned.
 - **Node 20 `undici` / Vitest compatibility in CI**: Upgraded the CI frontend runner to Node 26 LTS to eliminate `undici` stream decompression errors in Vitest while keeping local dev, Docker, and CI aligned.
+- **GitHub OIDC ID-annotated `sub` claims & SSM `$HOME` environment**: AWS CloudTrail revealed that GitHub Actions emits ID-annotated OIDC subjects (`repo:<owner>@<id>/<repo>@<id>:ref:refs/heads/main`), and AWS SSM `AWS-RunShellScript` executes with an unset `$HOME`. Updated Terraform's `github_oidc` trust policy to match both standard and ID-annotated `refs/heads/main` subjects and exported `HOME=/root` in the SSM deploy step.
 - **Preventing Terraform lock files from leaking into Git**: Added `*.tfstate.lock.info` alongside `*.tfstate*` and `terraform.tfvars` in `.gitignore` after an interrupted local plan left a temporary lock file behind.
 
 ---

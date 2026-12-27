@@ -164,7 +164,7 @@ export const ExecutiveSummaryBar: React.FC<Props> = ({ onNavigate, refreshSignal
           Click any KPI to drill down
         </span>
       </div>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 2xl:grid-cols-6">
         {pills.map((p) => {
           const Icon = p.icon;
           return (

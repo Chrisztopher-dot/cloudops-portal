@@ -2,7 +2,6 @@ import React, { Suspense, lazy, useEffect, useMemo, useState } from "react";
 import {
   Activity,
   AlertTriangle,
-  ChevronDown,
   CloudCog,
   Compass,
   DollarSign,
@@ -26,6 +25,7 @@ import { CommandPalette, type PaletteAction } from "./components/CommandPalette"
 import { DemoTourModal } from "./components/DemoTourModal";
 import { ExecutiveSummaryBar } from "./components/ExecutiveSummaryBar";
 import { LanguageSwitcher } from "./components/LanguageSwitcher";
+import { RoleSwitcher } from "./components/RoleSwitcher";
 import { ModuleSkeleton } from "./components/Skeletons";
 import { useToast } from "./components/ToastContext";
 import { useI18n } from "./i18n/I18nContext";
@@ -545,20 +545,11 @@ export default function App() {
             <LanguageSwitcher />
 
             {user && isDemoMode && (
-              <div className={`relative inline-flex h-9 items-center rounded-lg border bg-slate-950/90 transition hover:brightness-110 ${ROLE_BADGE[user.role]}`}>
-                <select
-                  aria-label="Switch RBAC role"
-                  value={user.role}
-                  onChange={(e) => switchRole(e.target.value as RoleType)}
-                  style={{ WebkitAppearance: "none", appearance: "none" }}
-                  className="appearance-none cursor-pointer bg-transparent py-1.5 pl-2.5 pr-7 text-[11px] font-semibold uppercase leading-tight focus:outline-none"
-                >
-                  <option value="admin" className="bg-slate-950 text-emerald-300">ADMIN</option>
-                  <option value="sre" className="bg-slate-950 text-sky-300">SRE</option>
-                  <option value="viewer" className="bg-slate-950 text-amber-300">VIEWER</option>
-                </select>
-                <ChevronDown className="pointer-events-none absolute right-2 h-3.5 w-3.5 opacity-75" />
-              </div>
+              <RoleSwitcher
+                role={user.role}
+                badgeClass={ROLE_BADGE[user.role]}
+                onChange={(nextRole) => switchRole(nextRole)}
+              />
             )}
             {user && !isDemoMode && (
               <span className={`inline-flex h-9 items-center rounded-lg border px-2.5 text-[11px] font-semibold uppercase ${ROLE_BADGE[user.role]}`}>
