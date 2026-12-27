@@ -496,7 +496,7 @@ export default function App() {
       {/* Main Workspace */}
       <div className="flex flex-1 flex-col min-w-0">
         {/* Clean, Airy Frosted Glass Header */}
-        <header className="safe-top sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-white/[0.06] bg-[#05070e]/75 px-3 backdrop-blur-2xl sm:gap-4 sm:px-7">
+        <header className="safe-top sticky top-0 z-20 flex h-16 items-center justify-between gap-2 border-b border-white/[0.06] bg-[#05070e]/75 px-3 backdrop-blur-2xl sm:gap-3 sm:px-5 lg:gap-4 lg:px-7">
           <div className="flex min-w-0 items-center gap-2 sm:gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
@@ -521,7 +521,7 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] sm:gap-2.5">
+          <div className="flex shrink-0 items-center gap-1.5 font-mono text-[11px] sm:gap-2">
             <button
               onClick={() => setTourOpen(true)}
               className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-sky-500/35 bg-sky-500/10 px-2.5 text-sky-200 transition hover:bg-sky-500/20 hover:text-white"
@@ -532,12 +532,12 @@ export default function App() {
             </button>
             <button
               onClick={() => setPaletteOpen(true)}
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/90 px-3 text-slate-300 transition hover:border-sky-500/50 hover:text-white"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-700/80 bg-slate-900/90 px-2.5 text-slate-300 transition hover:border-sky-500/50 hover:text-white lg:px-3"
               title={`Command Palette (${isMac ? "⌘K" : "Ctrl+K"})`}
             >
               <Search className="h-3.5 w-3.5 text-sky-400" />
-              <span className="hidden md:inline">{t("header.commands")}</span>
-              <kbd className="hidden rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 sm:inline">
+              <span className="hidden lg:inline">{t("header.commands")}</span>
+              <kbd className="hidden rounded bg-slate-800 px-1.5 py-0.5 text-[10px] text-slate-400 lg:inline">
                 {isMac ? "⌘K" : "Ctrl+K"}
               </kbd>
             </button>
