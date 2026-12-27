@@ -63,7 +63,7 @@ Built with an **Obsidian Aurora Glass** dark-mode UI (responsive across desktop,
 8. **Platform Engineering Extras**
    - **RBAC & JWT Authentication**: `admin`, `sre`, and `viewer` roles with a strict production auth gate (`ENVIRONMENT=production` enforces JWT on all `/api/*` endpoints and disables demo role switching).
    - **30-Second Guided Demo Tour**, **Command Palette (`⌘K` / `Ctrl+K`)**, and **5-Language Flag Switcher** (`🇬🇧 EN` default, `🇸🇪 SV`, `🇩🇪 DE`, `🇪🇸 ES`, `🇫🇷 FR`).
-   - **Companion CLI (`cli/cloudops.py`)**: inspect health, incidents, security scores, and trigger Chaos simulations directly from the terminal.
+   - **Companion CLI (`cli/cloudops.py`)**: inspect health, EC2 inventory, FinOps, incidents/SLA, security scores, and Terraform drift directly from the terminal (supports `CLOUDOPS_API_URL` and `CLOUDOPS_TOKEN` Bearer auth against production HTTPS).
 
 ---
 
@@ -132,15 +132,20 @@ flowchart LR
 .
 ├── .github/
 │   ├── workflows/ci-cd.yml       # Lint, Pytest, Postgres CI, Vitest, Terraform, Helm, Checkov, Trivy, GHCR & OIDC/SSM deploy
+│   ├── PULL_REQUEST_TEMPLATE.md  # Security, IaC, Helm & test verification checklist for PRs
 │   └── dependabot.yml            # Weekly automated CVE updates (pip, npm, Docker, Terraform, Actions)
 ├── backend/                      # FastAPI async API, SQLAlchemy models, Alembic migrations, Pytest suite
 ├── frontend/                     # React + TypeScript + Tailwind SPA, i18n (5 languages), Vitest suite
-├── cli/cloudops.py               # Companion Python CLI for terminal-based operations
+├── cli/cloudops.py               # Companion Python CLI (supports CLOUDOPS_TOKEN Bearer auth for prod HTTPS)
 ├── helm/cloudops-portal/         # Production Kubernetes Helm Chart (Deployments, HPA, TLS Ingress, NetworkPolicy)
-├── nginx/nginx.conf              # Production reverse proxy with security headers & TLS support
+├── nginx/
+│   ├── nginx.conf                # Production reverse proxy with security headers, rate limiting & tls.d include
+│   └── tls.d/                    # Deploy-safe runtime TLS 1.3 + HSTS server blocks (gitignored)
 ├── monitoring/                   # Prometheus scrape config & Grafana provisioning/dashboards
 ├── terraform/                    # Modular AWS IaC (VPC, SG, IAM, EC2 + Elastic IP, CloudWatch, GitHub OIDC)
-├── scripts/setup-https.sh        # Automated Let's Encrypt / Certbot HTTPS setup for EC2
+├── scripts/
+│   ├── setup-https.sh            # Automated Let's Encrypt TLS 1.3 + HSTS + CORS_ORIGINS setup for EC2
+│   └── renew-https.sh            # Zero-cost Let's Encrypt renewal & Nginx reload script
 ├── docs/                         # Portfolio walkthrough GIF, screenshots & ADRs (docs/adr/)
 ├── docker-compose.yml            # Local fullstack development stack
 ├── docker-compose.prod.yml       # Production stack pulling prebuilt GHCR images
@@ -215,7 +220,7 @@ terraform apply
 - **Production Auth Gate & Fail-Fast Secrets**: Setting `ENVIRONMENT=production` requires valid `HS256`-pinned JWT authentication on all `/api/*` endpoints and the live `/ws/telemetry` WebSocket stream, disables `/docs`, `/redoc`, `/openapi.json`, and demo role-switching (`403 Forbidden`), skips seeding demo `sre`/`viewer` passwords, hashes passwords with OWASP-recommended **PBKDF2-SHA256 (600k iterations)**, and refuses startup if `JWT_SECRET`, `ADMIN_PASSWORD`, or `CORS_ORIGINS` use weak/default values. `docker-compose.prod.yml` enforces fail-closed `${VAR:?...}` secrets and `no-new-privileges:true`.
 - **RBAC, SSRF, Webhook Masking & Non-Root Containers**: Incident and post-mortem mutations enforce `admin`/`sre` RBAC (`admin`-only deletes); outbound alert webhooks enforce HTTPS + public-IP resolution (blocking loopback, RFC1918, and `169.254.169.254` IMDS) and mask URLs in API responses (`...****`); FastAPI mirrors Nginx security headers; both backend (`appuser`) and frontend (`nginx-unprivileged` on `:8080`) run non-root.
 - **Strict IaC & Repository Governance**: Terraform locks down the VPC default Security Group (`aws_default_security_group`, `CKV2_AWS_12`), enforces `ebs_optimized = true`, guards EC2 against accidental AMI-drift replacement (`lifecycle { ignore_changes = [ami] }`), and passes a strict blocking **Checkov (`soft_fail: false`)** CI gate; `main` branch protection requires all 6 CI validation checks (blocking force-pushes and deletions), alongside GitHub Secret Scanning, Push Protection, Vulnerability Alerts, and Dependabot Security Updates.
-- **Static Elastic IP (`aws_eip`) & HTTPS / TLS**: Terraform attaches a persistent Elastic IP so DNS never breaks across restarts; run `./scripts/setup-https.sh <your-domain> <your-email>` on EC2 to provision Let's Encrypt certificates via Certbot and enable HSTS in Nginx.
+- **Static Elastic IP (`aws_eip`) & Deploy-Safe HTTPS / TLS 1.3**: Terraform attaches a persistent Elastic IP so DNS never breaks across restarts. Run `./scripts/setup-https.sh <your-domain> [your-email]` on EC2 to provision Let's Encrypt certificates via Certbot, generate a gitignored `nginx/tls.d/https.conf` (so automated SSM `git pull` deployments never conflict), enforce `HTTP → HTTPS 301` redirects, enable **HSTS (`max-age=63072000; includeSubDomains; preload`)** + `wss:` CSP, and sync `CORS_ORIGINS`. Renew cleanly anytime with `./scripts/renew-https.sh`.
 - **Secret Hygiene**: `.env`, `terraform.tfvars`, `*.tfstate`, `*.pem`, `*.key`, and local SQLite databases are excluded via `.gitignore`.
 - **Team Remote State & Locking**: For shared/production state, copy [`terraform/backend.tf.example`](./terraform/backend.tf.example) to `terraform/backend.tf` (encrypted, versioned S3 + DynamoDB locking, or Terraform 1.10+ native S3 `use_lockfile = true`). Rationale is documented in [ADR-005](./docs/adr/005-terraform-remote-state-and-locking.md).
 
