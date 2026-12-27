@@ -70,8 +70,8 @@ async def send_test_alert(
     deliveries = await dispatch_alert(
         db,
         event_type="CHAOS",
-        title="Testlarm från CloudOps Portal",
-        message=f"Verifiering av Slack/Teams/PagerDuty-integration initierad av {user.email}.",
+        title="Test alert from CloudOps Portal",
+        message=f"Slack/Teams/PagerDuty integration verification initiated by {user.email}.",
         severity="INFO",
     )
     await record_audit(
@@ -79,7 +79,7 @@ async def send_test_alert(
         action="ALERT_TEST_SENT",
         module="Alerting",
         actor=user.email,
-        target=f"{len(deliveries)} kanal(er)",
-        details="Skickade testlarm till konfigurerade webhooks",
+        target=f"{len(deliveries)} channel(s)",
+        details="Sent test alert to configured webhooks",
     )
     return {"sent": len(deliveries), "deliveries": deliveries}

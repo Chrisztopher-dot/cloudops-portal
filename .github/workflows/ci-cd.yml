@@ -154,14 +154,14 @@ jobs:
       - name: Helm Template & Kubeconform Schema Validation (default values)
         run: |
           helm template cloudops-portal helm/cloudops-portal \
-            | kubeconform -strict -summary -kubernetes-version 1.38.0
+            | kubeconform -strict -summary -kubernetes-version 1.35.0
       - name: Helm Template & Kubeconform Schema Validation (optional toggles disabled)
         run: |
           helm template cloudops-portal helm/cloudops-portal \
             --set ingress.tls.enabled=false \
             --set backend.autoscaling.enabled=false \
             --set networkPolicy.enabled=false \
-            | kubeconform -strict -summary -kubernetes-version 1.38.0
+            | kubeconform -strict -summary -kubernetes-version 1.35.0
 
   dependency-trivy-scan:
     name: Trivy Dependency & Config Scan

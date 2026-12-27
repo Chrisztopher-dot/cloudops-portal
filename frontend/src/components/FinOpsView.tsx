@@ -117,7 +117,7 @@ export const FinOpsView: React.FC = () => {
               <div key={env.environment} className="flex items-center justify-between font-mono tabular-nums">
                 <span className="text-slate-300">{env.environment}</span>
                 <span className="text-white">
-                  ${env.monthly_usd.toLocaleString()} <span className="text-slate-500">({env.pct}%)</span>
+                  ${env.monthly_usd.toLocaleString("en-US")} <span className="text-slate-500">({env.pct}%)</span>
                 </span>
               </div>
             ))}
@@ -137,7 +137,7 @@ export const FinOpsView: React.FC = () => {
               <BarChart data={data.daily_trend}>
                 <CartesianGrid strokeDasharray="3 3" stroke="#1e293b" />
                 <XAxis dataKey="date" stroke="#64748b" tick={{ fontSize: 11 }} />
-                <YAxis stroke="#64748b" tick={{ fontSize: 11 }} unit="$" />
+                <YAxis stroke="#64748b" tick={{ fontSize: 11 }} tickFormatter={(v) => `$${v}`} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "#0f172a",
@@ -163,7 +163,9 @@ export const FinOpsView: React.FC = () => {
               <div key={svc.service} className="rounded-lg border border-slate-800 bg-slate-900/60 p-3">
                 <div className="flex items-center justify-between text-xs">
                   <span className="font-medium text-white">{svc.service}</span>
-                  <span className="font-mono font-bold text-sky-300">${svc.monthly_usd.toFixed(2)}</span>
+                  <span className="font-mono font-bold text-sky-300">
+                    ${svc.monthly_usd.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
                 </div>
                 <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-400">
                   <span>{svc.share_pct}% {t("fin.ofTotal")}</span>

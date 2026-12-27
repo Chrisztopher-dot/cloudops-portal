@@ -55,7 +55,7 @@ async def demo_switch_role(payload: DemoSwitchRequest, request: Request, db: Asy
         module="Auth & RBAC",
         actor=user.email,
         target=f"role={user.role}",
-        details=f"Växlade aktiv RBAC-session till {user.full_name} ({user.role})",
+        details=f"Switched active RBAC session to {user.full_name} ({user.role})",
         ip_address=client_ip,
     )
     return TokenResponse(access_token=token, user=UserOut.model_validate(user))

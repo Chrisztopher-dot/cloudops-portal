@@ -458,7 +458,7 @@ export const ObservabilityView: React.FC<Props> = ({
           </div>
           <div className="h-72 w-full">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={series}>
+              <AreaChart data={series} margin={{ top: 14, right: 12, left: 4, bottom: 0 }}>
                 <defs>
                   {seriesKeys.map((k, idx) => (
                     <linearGradient key={k} id={`grad-${idx}`} x1="0" y1="0" x2="0" y2="1">
@@ -469,7 +469,7 @@ export const ObservabilityView: React.FC<Props> = ({
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 163, 184, 0.08)" vertical={false} />
                 <XAxis dataKey="time" stroke="#64748b" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
-                <YAxis stroke="#64748b" tick={{ fontSize: 11 }} unit=" ms" tickLine={false} axisLine={false} />
+                <YAxis stroke="#64748b" tick={{ fontSize: 11 }} unit=" ms" width={58} tickLine={false} axisLine={false} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: "rgba(9, 14, 26, 0.96)",

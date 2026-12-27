@@ -28,8 +28,8 @@ async def run_security_audit(
             module="Security Auditor",
             target=f"Score {report['score']}%",
             details=(
-                f"Säkerhetsskanning slutförd ({report['source']}): "
-                f"{report['summary']['passed']} godkända, {report['summary']['failed']} underkända."
+                f"Security scan completed ({report['source']}): "
+                f"{report['summary']['passed']} passed, {report['summary']['failed']} failed."
             ),
             severity="WARN" if report["score"] < 75 else "INFO",
         )

@@ -21,7 +21,7 @@ async def generate_iac(payload: IaCBlueprintRequest, db: AsyncSession = Depends(
         module="IaC Generator",
         target=f"{payload.project_name} ({payload.environment})",
         details=(
-            f"Terraform-mall genererad: {payload.instance_type}, {payload.vpc_layout}, "
+            f"Terraform blueprint generated: {payload.instance_type}, {payload.vpc_layout}, "
             f"backup={payload.backup_policy}, kms={payload.enable_kms_encryption}"
         ),
     )
