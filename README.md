@@ -1,7 +1,7 @@
 # CloudOps Portal — Enterprise Infrastructure & Platform Control Plane
 
 [![CI/CD & DevSecOps](https://github.com/Chrisztopher-dot/cloudops-portal/actions/workflows/ci-cd.yml/badge.svg)](https://github.com/Chrisztopher-dot/cloudops-portal/actions/workflows/ci-cd.yml)
-[![Release v2.0.0](https://img.shields.io/github/v/release/Chrisztopher-dot/cloudops-portal?label=Release)](https://github.com/Chrisztopher-dot/cloudops-portal/releases/tag/v2.0.0)
+[![Release](https://img.shields.io/github/v/release/Chrisztopher-dot/cloudops-portal?label=Release)](https://github.com/Chrisztopher-dot/cloudops-portal/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Python 3.14](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-Async-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
